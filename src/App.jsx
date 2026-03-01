@@ -1,19 +1,19 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 
+import AccountDetails from "./components/AccountDetails";
 import ContactInfo from "./components/ContactInfo";
 import InvoiceSum from "./components/InvoiceSum";
-import AccountDetails from "./components/AccountDetails";
 import PageBuilder from "./components/PageBuilder";
 
-import sendPostRequestAndDownloadFile from "./utils/postRequest";
+import "./App.scss";
 import PositionManager from "./utils/PositionManager";
 import {
-  MAX_ROWS_PER_FIRST_PAGE_BEFORE_PAGINATION,
   MAX_ROWS_PER_FIRST_PAGE_AFTER_PAGINATION,
-  MAX_ROWS_PER_OTHER_PAGES_BEFORE_PAGINATION,
-  MAX_ROWS_PER_OTHER_PAGES_AFTER_PAGINATION
+  MAX_ROWS_PER_FIRST_PAGE_BEFORE_PAGINATION,
+  MAX_ROWS_PER_OTHER_PAGES_AFTER_PAGINATION,
+  MAX_ROWS_PER_OTHER_PAGES_BEFORE_PAGINATION
 } from "./utils/constants";
-import "./App.scss";
+import sendPostRequestAndDownloadFile from "./utils/postRequest";
 
 /**
  * Main application component for generating invoices.
@@ -120,32 +120,26 @@ const App = () => {
     initializeCSRF();
   }, []);
 
-  const contactInfo = <ContactInfo infos={infos} handleInfosChange={handleInfosChange} />;
-
-  const invoiceSum = <InvoiceSum subtotal={subtotal} tax={tax} handleTaxChange={handleTaxChange} />;
-
-  const accountDetails = <AccountDetails infos={infos} handleInfosChange={handleInfosChange} />;
-
   const pageBuilder = (
     <PageBuilder
       positionsPerPage={positionsPerPage}
       handleAddPosition={handleAddPosition}
       handlePositionsChange={handlePositionsChange}
       handleRemovePosition={handleRemovePosition}
-      contactInfo={contactInfo}
-      invoiceSum={invoiceSum}
-      accountDetails={accountDetails}
+      contactInfo={<ContactInfo infos={infos} handleInfosChange={handleInfosChange} />}
+      invoiceSum={<InvoiceSum subtotal={subtotal} tax={tax} handleTaxChange={handleTaxChange} />}
+      accountDetails={<AccountDetails infos={infos} handleInfosChange={handleInfosChange} />}
     />
   );
 
   return (
-    <div className="App">
-      <header className="App-header"></header>
+    <div className="app">
+      <header className="header"></header>
       <form onSubmit={handleSubmit}>
-        <div className="wrapper">
+        <div className="invoice">
           {pageBuilder}
-          <div className="button">
-            <input type="submit" className="pointer" value="Download PDF" />
+          <div className="submit">
+            <input type="submit" className="submit__button" value="Download PDF" />
           </div>
         </div>
       </form>

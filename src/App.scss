@@ -9,11 +9,11 @@ $a4-size: 976px;
 $tablet: 768px;
 $mobile: 480px;
 
-.App {
+.app {
   text-align: left;
 }
 
-.wrapper {
+.invoice {
   background-color: $background-color;
   margin-top: 40px;
 }
@@ -29,11 +29,11 @@ $mobile: 480px;
   box-shadow: 5px 5px 5px $shadow-color;
 }
 
-h1 {
+.title {
   padding-bottom: 20px;
 }
 
-.address-container {
+.address {
   display: flex;
   justify-content: space-between;
   height: 250px;
@@ -41,50 +41,72 @@ h1 {
   margin-bottom: 50px;
 }
 
-.contact-info {
+.contact_info {
   padding-top: 90px;
   align-self: center;
   line-height: 1.3em;
 }
 
-.invoice-info {
+.invoice_info {
   line-height: 1.3em;
 }
 
 .sender {
   margin: 10px 0;
+
+  &--underline {
+    text-decoration: underline;
+    font-size: 9pt;
+  }
 }
 
-.underline {
-  text-decoration: underline;
-  font-size: 9pt;
-}
-
-table {
+.table {
   width: 100%;
   border-collapse: collapse;
+
+  &__header {
+    &__pos {
+      width: 5%;
+    }
+
+    &__qty {
+      width: 13%;
+    }
+
+    &__item {
+      width: 52%;
+    }
+
+    &__price {
+      width: 17%;
+    }
+
+    &__amount {
+      width: 17%;
+    }
+  }
+
+  &__row {
+    border-bottom: 1pt solid $background-color;
+    line-height: 24px;
+
+    &--no_border_bottom {
+      border-bottom: 1pt solid $text-light;
+    }
+
+    &--bg_grey {
+      background-color: $background-color;
+      border-bottom: 1pt solid $text-light;
+    }
+
+    &--bold {
+      font-weight: 600;
+      border-bottom: 1pt solid $text-light;
+    }
+  }
 }
 
-tr {
-  border-bottom: 1pt solid $background-color;
-  line-height: 24px;
-}
-
-.no-bottom-border {
-  border-bottom: 1pt solid $text-light;
-}
-
-.bg-grey {
-  background-color: $background-color;
-  border-bottom: 1pt solid $text-light;
-}
-
-.bold {
-  font-weight: 600;
-  border-bottom: 1pt solid $text-light;
-}
-
-.pointer {
+.delete__button {
   cursor: pointer;
 }
 
@@ -103,14 +125,18 @@ tr {
   text-decoration-style: double;
 }
 
-.button {
+.submit {
   display: flex;
   justify-content: center;
   margin-top: 30px;
   margin-bottom: 40px;
+
+  &__button {
+    cursor: pointer;
+  }
 }
 
-.account-details {
+.account_details {
   position: absolute;
   display: flex;
   justify-content: center;

@@ -1,18 +1,18 @@
 const InvoiceSum = ({ subtotal, tax, handleTaxChange }) => {
   return (
     <>
-      <table>
-        <thead>
-          <tr className="bg-grey">
-            <th className="th_pos w-5p"></th>
-            <th className="th_qty w-13p"></th>
-            <th className="th_item w-52p"></th>
-            <th className="th_price w-17p"></th>
-            <th className="th_amount w-17p"></th>
+      <table className="table">
+        <thead className="table__header">
+          <tr className="table__row table__row--bg_grey">
+            <th className="table__header__pos"></th>
+            <th className="table__header__qty"></th>
+            <th className="table__header__item"></th>
+            <th className="table__header__price"></th>
+            <th className="table__header__amount"></th>
           </tr>
         </thead>
-        <tbody>
-          <tr className="bg-grey">
+        <tbody className="table__body">
+          <tr className="table__row table__row--bg_grey">
             <td>Subtotal</td>
             <td></td>
             <td></td>
@@ -22,7 +22,7 @@ const InvoiceSum = ({ subtotal, tax, handleTaxChange }) => {
             </td>
           </tr>
           <tr className="distancer" />
-          <tr>
+          <tr className="table__row">
             <td>Tax</td>
             <td>
               <select name="tax" onChange={(e) => handleTaxChange(e)}>
@@ -35,7 +35,7 @@ const InvoiceSum = ({ subtotal, tax, handleTaxChange }) => {
             <td>€ {isNaN(subtotal) ? (0).toFixed(2) : (subtotal * parseFloat(tax)).toFixed(2)}</td>
           </tr>
           <tr className="distancer" />
-          <tr className="bold">
+          <tr className="table__row table__row--bold">
             <td>Total</td>
             <td></td>
             <td></td>

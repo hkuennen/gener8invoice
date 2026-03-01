@@ -1,8 +1,8 @@
 const AccountDetails = ({ infos, handleInfosChange }) => {
   return (
     <>
-      <div className="account-details">
-        <div className="account-holder">
+      <div className="account_details">
+        <div className="account_holder">
           <input
             type="text"
             name="acc_holder"
@@ -22,7 +22,7 @@ const AccountDetails = ({ infos, handleInfosChange }) => {
           />
           <br />
         </div>
-        <div className="account-number">
+        <div className="account_number">
           <input
             type="text"
             name="iban"
