@@ -32,23 +32,23 @@ export const generateTableBody = ({
       <tbody key={"body"}>
         {positions.map((row, idx) => (
           <tr className="table__row" key={idx + idxRows + 1}>
-            <td>{idx + idxRows + 1}</td>
+            <td className="table__body__pos">{idx + idxRows + 1}</td>
             <td>
               <input
                 type="number"
                 name="qty"
                 placeholder="#"
-                className="table__body__qty w-50p"
+                className="table__body__qty__input"
                 value={row.qty}
                 onChange={(e) => handlePositionsChange(e, idx + idxRows)}
                 required
               />
             </td>
-            <td>
+            <td className="table__body__qty">
               <input
                 type="text"
                 name="item"
-                className="table__body__item w-95p"
+                className="table__body__item__input"
                 placeholder="Description of service or product..."
                 value={row.item}
                 onChange={(e) => handlePositionsChange(e, idx + idxRows)}
@@ -56,14 +56,14 @@ export const generateTableBody = ({
                 required
               />
             </td>
-            <td>
+            <td className="table__body__price">
               <div className="relative">
                 <p className="absolute left-1.5 text-slate-500">€ </p>
                 <input
                   type="number"
                   step="0.01"
                   name="price"
-                  className="table__body__price w-80p"
+                  className="table__body__price__input"
                   placeholder="0.00"
                   value={row.price}
                   onBlur={(e) => formatPrice(e)}
@@ -72,7 +72,7 @@ export const generateTableBody = ({
                 />
               </div>
             </td>
-            <td className="table__body__amount w-70p">
+            <td className="table__body__amount">
               <label>€ </label>
               {parseFloat(row.amount).toFixed(2)}
             </td>
