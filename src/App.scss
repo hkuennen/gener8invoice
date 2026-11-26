@@ -11,10 +11,10 @@ $mobile: 480px;
 
 .app {
   text-align: left;
+  background-color: $background-color;
 }
 
 .invoice {
-  background-color: $background-color;
   margin-top: 40px;
 }
 
@@ -26,6 +26,7 @@ $mobile: 480px;
   padding: 80px;
   background-color: $text-light;
   border: solid 0.75px $border-color;
+  border-radius: 16px;
   box-shadow: 5px 5px 5px $shadow-color;
 }
 
