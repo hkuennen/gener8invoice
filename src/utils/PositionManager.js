@@ -1,7 +1,4 @@
-import {
-  MAX_ROWS_PER_FIRST_PAGE_AFTER_PAGINATION,
-  MAX_ROWS_PER_OTHER_PAGES_AFTER_PAGINATION
-} from "./constants";
+import { MAX_ROWS_FIRST_PAGE, MAX_ROWS_OTHER_PAGES } from "./constants";
 
 /**
  * Class to manage invoice positions.
@@ -55,23 +52,22 @@ class PositionManager {
   }
 
   /**
-   * Paginates the positions into pages based on the maximum rows per page.
+   * Splits the positions into pages based on the maximum rows per page.
    *
-   * @returns {Array} Array of positions per page.
+   * @returns {Array<{positions: Array, startIndex: number}>} One entry per page, with the
+   *   page's positions and the index of its first position in the full list.
    */
   paginate() {
-    const copyOfPositions = [...this.positions];
-    const positionsPerPage = [];
-    const maxRowsFirstPage = MAX_ROWS_PER_FIRST_PAGE_AFTER_PAGINATION;
-    const maxRowsOtherPages = MAX_ROWS_PER_OTHER_PAGES_AFTER_PAGINATION;
+    const pages = [];
 
-    for (let i = 0; i < copyOfPositions.length; ) {
-      let maxRows = positionsPerPage.length === 0 ? maxRowsFirstPage : maxRowsOtherPages;
-      const pageRows = copyOfPositions.slice(i, i + maxRows);
-      positionsPerPage.push(pageRows);
-      i += maxRows;
+    for (let startIndex = 0; startIndex < this.positions.length;) {
+      const maxRows = pages.length === 0 ? MAX_ROWS_FIRST_PAGE : MAX_ROWS_OTHER_PAGES;
+      pages.push({ positions: this.positions.slice(startIndex, startIndex + maxRows), startIndex });
+      startIndex += maxRows;
     }
-    return positionsPerPage;
+
+    // Always render at least one page, even when every position was removed
+    return pages.length > 0 ? pages : [{ positions: [], startIndex: 0 }];
   }
 }
 

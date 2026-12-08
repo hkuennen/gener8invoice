@@ -2,16 +2,16 @@ import { useEffect, useState } from "react";
 
 import AccountDetails from "./components/AccountDetails";
 import ContactInfo from "./components/ContactInfo";
-import InvoiceSum from "./components/InvoiceSum";
-import PageBuilder from "./components/PageBuilder";
+import Totals from "./components/Totals";
+import InvoicePages from "./components/InvoicePages";
 
 import "./App.scss";
 import PositionManager from "./utils/PositionManager";
 import {
-  MAX_ROWS_PER_FIRST_PAGE_AFTER_PAGINATION,
-  MAX_ROWS_PER_FIRST_PAGE_BEFORE_PAGINATION,
-  MAX_ROWS_PER_OTHER_PAGES_AFTER_PAGINATION,
-  MAX_ROWS_PER_OTHER_PAGES_BEFORE_PAGINATION
+  MAX_ROWS_FIRST_PAGE,
+  MAX_ROWS_FIRST_PAGE_WITH_TOTALS,
+  MAX_ROWS_OTHER_PAGES,
+  MAX_ROWS_OTHER_PAGES_WITH_TOTALS
 } from "./utils/constants";
 import sendPostRequestAndDownloadFile from "./utils/postRequest";
 
@@ -30,7 +30,7 @@ const App = () => {
       amount: parseFloat(0).toFixed(2)
     }
   ]);
-  const [positionsPerPage, setPositionsPerPage] = useState([positions]);
+  const [pages, setPages] = useState([{ positions, startIndex: 0 }]);
   const [subtotal, setSubtotal] = useState(0);
   const [tax, setTax] = useState("0.19");
 
@@ -86,10 +86,11 @@ const App = () => {
       infos,
       positions,
       maxPositionsPerPage: {
-        firstPageBeforePagination: MAX_ROWS_PER_FIRST_PAGE_BEFORE_PAGINATION,
-        firstPageAfterPagination: MAX_ROWS_PER_FIRST_PAGE_AFTER_PAGINATION,
-        otherPagesBeforePagination: MAX_ROWS_PER_OTHER_PAGES_BEFORE_PAGINATION,
-        otherPagesAfterPagination: MAX_ROWS_PER_OTHER_PAGES_AFTER_PAGINATION
+        // Keys are part of the API contract with the PDF backend
+        firstPageBeforePagination: MAX_ROWS_FIRST_PAGE_WITH_TOTALS,
+        firstPageAfterPagination: MAX_ROWS_FIRST_PAGE,
+        otherPagesBeforePagination: MAX_ROWS_OTHER_PAGES_WITH_TOTALS,
+        otherPagesAfterPagination: MAX_ROWS_OTHER_PAGES
       },
       tax: parseInt(parseFloat(tax) * 100),
       amount: {
@@ -104,9 +105,8 @@ const App = () => {
   useEffect(() => {
     const manager = new PositionManager(positions);
     const subtotal = manager.calcSubtotal(positions);
-    const paginatedPositions = manager.paginate();
     setSubtotal(() => subtotal);
-    setPositionsPerPage(paginatedPositions);
+    setPages(manager.paginate());
   }, [positions]);
 
   useEffect(() => {
@@ -120,14 +120,14 @@ const App = () => {
     initializeCSRF();
   }, []);
 
-  const pageBuilder = (
-    <PageBuilder
-      positionsPerPage={positionsPerPage}
+  const invoicePages = (
+    <InvoicePages
+      pages={pages}
       handleAddPosition={handleAddPosition}
       handlePositionsChange={handlePositionsChange}
       handleRemovePosition={handleRemovePosition}
       contactInfo={<ContactInfo infos={infos} handleInfosChange={handleInfosChange} />}
-      invoiceSum={<InvoiceSum subtotal={subtotal} tax={tax} handleTaxChange={handleTaxChange} />}
+      totals={<Totals subtotal={subtotal} tax={tax} handleTaxChange={handleTaxChange} />}
       accountDetails={<AccountDetails infos={infos} handleInfosChange={handleInfosChange} />}
     />
   );
@@ -137,7 +137,7 @@ const App = () => {
       <header className="header"></header>
       <form onSubmit={handleSubmit}>
         <div className="invoice">
-          {pageBuilder}
+          {invoicePages}
           <div className="submit">
             <input type="submit" className="submit__button" value="Download PDF" />
           </div>
