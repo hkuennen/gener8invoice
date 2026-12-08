@@ -1,37 +1,22 @@
 import { faTrashCan } from "@fortawesome/free-regular-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
-/**
- * Generates the table header for the invoice positions table.
- *
- * @param {Object} param - Parameters for generating the table header.
- * @param {boolean} param.isFirstPage - Indicates if the table is on the first page.
- * @returns {JSX.Element} Table header element.
- */
 export const generateTableHeader = ({ isFirstPage }) => {
   return (
-    <thead>
-      <tr className={isFirstPage ? "bg-grey" : "no-bottom-border"}>
-        <th className="th_pos w-5p">{isFirstPage && "Pos"}</th>
-        <th className="th_qty w-13p">{isFirstPage && "Qty"}</th>
-        <th className="th_item w-52p">{isFirstPage && "Item"}</th>
-        <th className="th_price w-17p">{isFirstPage && "Unit price"}</th>
-        <th className="th_amount w-17p">{isFirstPage && "Amount"}</th>
+    <thead className="table__header">
+      <tr
+        className={`table__row table__row--bg_grey ${!isFirstPage ? "table__row--no_border_bottom" : ""}`}
+      >
+        <th className="table__header__pos">{isFirstPage && "Pos"}</th>
+        <th className="table__header__qty">{isFirstPage && "Qty"}</th>
+        <th className="table__header__item">{isFirstPage && "Item"}</th>
+        <th className="table__header__price">{isFirstPage && "Unit price"}</th>
+        <th className="table__header__amount">{isFirstPage && "Amount"}</th>
       </tr>
     </thead>
   );
 };
 
-/**
- * Generates the table body for the invoice positions table.
- *
- * @param {Object} param - Parameters for generating the table body.
- * @param {Array} param.positions - Array of positions to display in the table.
- * @param {number} param.idxRows - Index of the first row in the table.
- * @param {Function} param.handlePositionsChange - Function to handle changes in positions.
- * @param {Function} param.handleRemovePosition - Function to handle removing a position.
- * @returns {JSX.Element} Table body element.
- */
 export const generateTableBody = ({
   positions,
   idxRows,
@@ -46,24 +31,24 @@ export const generateTableBody = ({
     <>
       <tbody key={"body"}>
         {positions.map((row, idx) => (
-          <tr key={idx + idxRows + 1}>
-            <td>{idx + idxRows + 1}</td>
+          <tr className="table__row" key={idx + idxRows + 1}>
+            <td className="table__body__pos">{idx + idxRows + 1}</td>
             <td>
               <input
                 type="number"
                 name="qty"
                 placeholder="#"
-                className="td_qty w-50p"
+                className="table__body__qty__input"
                 value={row.qty}
                 onChange={(e) => handlePositionsChange(e, idx + idxRows)}
                 required
               />
             </td>
-            <td>
+            <td className="table__body__qty">
               <input
                 type="text"
                 name="item"
-                className="td_item w-95p"
+                className="table__body__item__input"
                 placeholder="Description of service or product..."
                 value={row.item}
                 onChange={(e) => handlePositionsChange(e, idx + idxRows)}
@@ -71,14 +56,14 @@ export const generateTableBody = ({
                 required
               />
             </td>
-            <td>
-              <div className="relative">
-                <p className="absolute left-1.5 text-slate-500">€ </p>
+            <td className="table__body__price">
+              <div className="table__body__price__wrapper">
+                <p className="table__body__price__currency">€ </p>
                 <input
                   type="number"
                   step="0.01"
                   name="price"
-                  className="td_price w-80p"
+                  className="table__body__price__input"
                   placeholder="0.00"
                   value={row.price}
                   onBlur={(e) => formatPrice(e)}
@@ -87,12 +72,15 @@ export const generateTableBody = ({
                 />
               </div>
             </td>
-            <td className="td_amount w-70p">
+            <td className="table__body__amount">
               <label>€ </label>
               {parseFloat(row.amount).toFixed(2)}
             </td>
-            <td>
-              <button className="pointer" onClick={(e) => handleRemovePosition(e, idx + idxRows)}>
+            <td className="delete">
+              <button
+                className="delete__button"
+                onClick={(e) => handleRemovePosition(e, idx + idxRows)}
+              >
                 <FontAwesomeIcon icon={faTrashCan} />
               </button>
             </td>

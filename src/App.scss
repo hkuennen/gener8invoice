@@ -9,12 +9,181 @@ $a4-size: 976px;
 $tablet: 768px;
 $mobile: 480px;
 
-.App {
-  text-align: left;
+$green-500: #22c55e;
+$green-700: #15803d;
+$gray-100: #f3f4f6;
+$gray-200: #e5e7eb;
+$gray-500: #6b7280;
+$slate-500: #64748b;
+
+$shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+$shadow-lg:
+  0 10px 15px -3px rgba(0, 0, 0, 0.1),
+  0 4px 6px -4px rgba(0, 0, 0, 0.1);
+$shadow-xl:
+  0 20px 25px -5px rgba(0, 0, 0, 0.1),
+  0 8px 10px -6px rgba(0, 0, 0, 0.1);
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  border: 0 solid $gray-200;
 }
 
-.wrapper {
+html {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  tab-size: 4;
+}
+
+body {
+  line-height: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+table {
+  text-indent: 0;
+  border-color: inherit;
+  border-collapse: collapse;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: 100%;
+  font-weight: inherit;
+  line-height: inherit;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+}
+
+button,
+select {
+  text-transform: none;
+}
+
+button,
+[type="button"],
+[type="reset"],
+[type="submit"] {
+  -webkit-appearance: button;
+  appearance: button;
+  background-color: transparent;
+  background-image: none;
+}
+
+button,
+[role="button"] {
+  cursor: pointer;
+}
+
+input::placeholder,
+textarea::placeholder {
+  opacity: 1;
+  color: $gray-500;
+}
+
+img,
+svg {
+  display: block;
+}
+
+h1 {
+  font-size: 1.5rem;
+  line-height: 2rem;
+}
+
+%form-control {
+  appearance: none;
+  height: 1.25rem;
+  width: 100%;
+  padding: 0 0.5rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  background-color: #fff;
+  border: 1px solid $gray-100;
+  border-radius: 0.25rem;
+  box-shadow: $shadow-sm;
+
+  &:hover {
+    border-color: $gray-500;
+  }
+
+  &:focus {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    border-color: $green-500;
+    box-shadow:
+      0 0 0 1px $green-500,
+      $shadow-sm;
+  }
+}
+
+[type="text"],
+[type="email"],
+[type="url"],
+[type="password"],
+[type="number"],
+[type="date"],
+[type="datetime-local"],
+[type="month"],
+[type="search"],
+[type="tel"],
+[type="time"],
+[type="week"] {
+  @extend %form-control;
+}
+
+select {
+  @extend %form-control;
+  height: 1.5rem;
+  width: 5rem;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-position: right 0.5rem center;
+  background-repeat: no-repeat;
+  background-size: 1.5em 1.5em;
+  print-color-adjust: exact;
+}
+
+%button {
+  color: $text-light;
+  font-weight: 700;
+  background-color: $green-500;
+
+  &:hover {
+    background-color: $green-700;
+  }
+}
+
+.add {
+  @extend %button;
+  margin: 0.25rem 0.75rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.5rem;
+  box-shadow: $shadow-xl;
+}
+
+// Components
+
+.app {
+  text-align: left;
   background-color: $background-color;
+}
+
+.invoice {
   margin-top: 40px;
 }
 
@@ -26,14 +195,15 @@ $mobile: 480px;
   padding: 80px;
   background-color: $text-light;
   border: solid 0.75px $border-color;
+  border-radius: 16px;
   box-shadow: 5px 5px 5px $shadow-color;
 }
 
-h1 {
+.title {
   padding-bottom: 20px;
 }
 
-.address-container {
+.address {
   display: flex;
   justify-content: space-between;
   height: 250px;
@@ -41,50 +211,104 @@ h1 {
   margin-bottom: 50px;
 }
 
-.contact-info {
+.contact_info {
   padding-top: 90px;
   align-self: center;
   line-height: 1.3em;
 }
 
-.invoice-info {
+.invoice_info {
   line-height: 1.3em;
 }
 
 .sender {
   margin: 10px 0;
+
+  &--underline {
+    text-decoration: underline;
+    font-size: 9pt;
+  }
 }
 
-.underline {
-  text-decoration: underline;
-  font-size: 9pt;
-}
-
-table {
+.table {
   width: 100%;
   border-collapse: collapse;
+
+  &__header {
+    &__pos {
+      width: 5%;
+    }
+
+    &__qty {
+      width: 13%;
+    }
+
+    &__item {
+      width: 52%;
+    }
+
+    &__price {
+      width: 17%;
+    }
+
+    &__amount {
+      width: 17%;
+    }
+  }
+
+  &__body {
+    &__qty {
+      width: 50%;
+    }
+
+    &__item {
+      width: 95%;
+    }
+
+    &__price {
+      width: 80%;
+
+      &__wrapper {
+        position: relative;
+      }
+
+      &__currency {
+        position: absolute;
+        left: 0.375rem;
+        color: $slate-500;
+      }
+
+      &__input {
+        padding-left: 1.5rem;
+      }
+    }
+
+    &__amount {
+      width: 70%;
+    }
+  }
+
+  &__row {
+    border-bottom: 1pt solid $background-color;
+    line-height: 24px;
+
+    &--no_border_bottom {
+      border-bottom: 1pt solid $text-light;
+    }
+
+    &--bg_grey {
+      background-color: $background-color;
+      border-bottom: 1pt solid $text-light;
+    }
+
+    &--bold {
+      font-weight: 600;
+      border-bottom: 1pt solid $text-light;
+    }
+  }
 }
 
-tr {
-  border-bottom: 1pt solid $background-color;
-  line-height: 24px;
-}
-
-.no-bottom-border {
-  border-bottom: 1pt solid $text-light;
-}
-
-.bg-grey {
-  background-color: $background-color;
-  border-bottom: 1pt solid $text-light;
-}
-
-.bold {
-  font-weight: 600;
-  border-bottom: 1pt solid $text-light;
-}
-
-.pointer {
+.delete__button {
   cursor: pointer;
 }
 
@@ -103,14 +327,23 @@ tr {
   text-decoration-style: double;
 }
 
-.button {
+.submit {
   display: flex;
   justify-content: center;
   margin-top: 30px;
   margin-bottom: 40px;
+
+  &__button {
+    @extend %button;
+    margin: 1.25rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.25rem;
+    box-shadow: $shadow-lg;
+    cursor: pointer;
+  }
 }
 
-.account-details {
+.account_details {
   position: absolute;
   display: flex;
   justify-content: center;

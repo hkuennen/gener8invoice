@@ -1,6 +1,6 @@
 [tool.ruff]
 ignore = ["E203", "E501"]
-line-length = 88
+line-length = 120
 select = ["E", "F", "W", "I"]
 fixable = ["E", "F", "I"]
 unfixable = []

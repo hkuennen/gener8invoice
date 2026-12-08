@@ -5,11 +5,11 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
 
   return (
     <>
-      <h1>{"Invoice".toUpperCase()}</h1>
-      <div className="address-container">
-        <div className="contact-info">
+      <h1 className="title">{"Invoice".toUpperCase()}</h1>
+      <div className="address">
+        <div className="contact_info">
           <div className="sender">
-            <p className="underline">
+            <p className="sender--underline">
               {infos.biller_name || "Biller Name"}, {infos.biller_street || "Street"},{" "}
               {infos.biller_location || "Postcode and Location"}
             </p>
@@ -40,7 +40,7 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
             />
           </div>
         </div>
-        <div className="invoice-info">
+        <div className="invoice_info">
           <input
             type="text"
             name="biller_name"
