@@ -1,4 +1,7 @@
-export const MAX_ROWS_PER_FIRST_PAGE_BEFORE_PAGINATION = 20;
-export const MAX_ROWS_PER_FIRST_PAGE_AFTER_PAGINATION = 25;
-export const MAX_ROWS_PER_OTHER_PAGES_BEFORE_PAGINATION = 35;
-export const MAX_ROWS_PER_OTHER_PAGES_AFTER_PAGINATION = 40;
+// Page capacity: how many position rows fit on a page
+export const MAX_ROWS_FIRST_PAGE = 25;
+export const MAX_ROWS_OTHER_PAGES = 40;
+
+// How many rows still leave room for the totals on the same page
+export const MAX_ROWS_FIRST_PAGE_WITH_TOTALS = 20;
+export const MAX_ROWS_OTHER_PAGES_WITH_TOTALS = 35;
