@@ -57,8 +57,8 @@ export const generateTableBody = ({
               />
             </td>
             <td className="table__body__price">
-              <div className="relative">
-                <p className="absolute left-1.5 text-slate-500">€ </p>
+              <div className="table__body__price__wrapper">
+                <p className="table__body__price__currency">€ </p>
                 <input
                   type="number"
                   step="0.01"

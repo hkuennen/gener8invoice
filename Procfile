@@ -1,1 +1,1 @@
-web: cd api && gunicorn app:app
+web: cd api && waitress-serve app:app
