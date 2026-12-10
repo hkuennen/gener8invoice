@@ -14,6 +14,7 @@ import {
   MAX_ROWS_OTHER_PAGES_WITH_TOTALS
 } from "./utils/constants";
 import sendPostRequestAndDownloadFile from "./utils/postRequest";
+import generateSampleData from "./utils/sampleData";
 
 /**
  * Main application component for generating invoices.
@@ -32,7 +33,8 @@ const App = () => {
   ]);
   const [pages, setPages] = useState([{ positions, startIndex: 0 }]);
   const [subtotal, setSubtotal] = useState(0);
-  const [tax, setTax] = useState("0.19");
+  // Tax rate in percent, kept as a string so the input can be edited freely
+  const [tax, setTax] = useState("19");
 
   const formatIban = (value) => {
     const rawIban = value.replace(/\W/gi, "");
@@ -80,8 +82,16 @@ const App = () => {
     setPositions(() => rows);
   };
 
+  const handleFillSampleData = () => {
+    const sample = generateSampleData();
+    setInfos(sample.infos);
+    setPositions(sample.positions);
+    setTax(sample.tax);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
+    const taxRate = Number(tax) / 100;
     const values = {
       infos,
       positions,
@@ -92,11 +102,11 @@ const App = () => {
         otherPagesBeforePagination: MAX_ROWS_OTHER_PAGES_WITH_TOTALS,
         otherPagesAfterPagination: MAX_ROWS_OTHER_PAGES
       },
-      tax: parseInt(parseFloat(tax) * 100),
+      tax: Number(tax),
       amount: {
         subtotal,
-        tax: (subtotal * parseFloat(tax)).toFixed(2) * 1,
-        total: (subtotal * (1 + parseFloat(tax))).toFixed(2) * 1
+        tax: (subtotal * taxRate).toFixed(2) * 1,
+        total: (subtotal * (1 + taxRate)).toFixed(2) * 1
       }
     };
     sendPostRequestAndDownloadFile(values);
@@ -139,6 +149,9 @@ const App = () => {
         <div className="invoice">
           {invoicePages}
           <div className="submit">
+            <button type="button" className="submit__button submit__button--secondary" onClick={handleFillSampleData}>
+              Fill with sample data
+            </button>
             <input type="submit" className="submit__button" value="Download PDF" />
           </div>
         </div>

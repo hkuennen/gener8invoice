@@ -205,11 +205,11 @@ class PDFCreator:
         )
         table_invoice_sum_data.append(["", "", "", "", ""])
         table_invoice_sum_data.append(
-            ["Tax", f"{self.data['tax']} %", "", "", f"€ {self.data['amount']['tax']}"]
+            ["Tax", f"{self.data['tax']} %", "", "", f"€ {self.data['amount']['tax']:.2f}"]
         )
         table_invoice_sum_data.append(["", "", "", "", ""])
         table_invoice_sum_data.append(
-            ["Total", "", "", "", f"€ {self.data['amount']['total']}"]
+            ["Total", "", "", "", f"€ {self.data['amount']['total']:.2f}"]
         )
 
         self.generate_table(table_invoice_sum_data, TABLE_STYLE_SUM, Story)
