@@ -18,6 +18,7 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
             <input
               type="text"
               name="recipient_name"
+              value={infos.recipient_name ?? ""}
               placeholder="Recipient Name"
               onChange={(e) => handleInfosChange(e)}
               required
@@ -26,6 +27,7 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
             <input
               type="text"
               name="recipient_street"
+              value={infos.recipient_street ?? ""}
               placeholder="Street"
               onChange={(e) => handleInfosChange(e)}
               required
@@ -34,6 +36,7 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
             <input
               type="text"
               name="recipient_location"
+              value={infos.recipient_location ?? ""}
               placeholder="Postcode and Location"
               onChange={(e) => handleInfosChange(e)}
               required
@@ -44,6 +47,7 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
           <input
             type="text"
             name="biller_name"
+            value={infos.biller_name ?? ""}
             placeholder="Biller Name"
             onChange={(e) => handleInfosChange(e)}
             required
@@ -52,6 +56,7 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
           <input
             type="text"
             name="biller_street"
+            value={infos.biller_street ?? ""}
             placeholder="Street"
             onChange={(e) => handleInfosChange(e)}
             required
@@ -60,6 +65,7 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
           <input
             type="text"
             name="biller_location"
+            value={infos.biller_location ?? ""}
             placeholder="Postcode and Location"
             onChange={(e) => handleInfosChange(e)}
             required
@@ -67,8 +73,9 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
           <br />
           <br />
           <input
-            type="text"
+            type={infos.date ? "date" : "text"}
             name="date"
+            value={infos.date ?? ""}
             ref={refDate}
             placeholder="Date"
             onFocus={() => {
@@ -81,6 +88,7 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
           <input
             type="text"
             name="inv_number"
+            value={infos.inv_number ?? ""}
             placeholder="Invoice Number"
             onChange={(e) => handleInfosChange(e)}
             required
@@ -89,6 +97,7 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
           <input
             type="text"
             name="po_number"
+            value={infos.po_number ?? ""}
             placeholder="PO Number (optional)"
             onChange={(e) => handleInfosChange(e)}
           />
