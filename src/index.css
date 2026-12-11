@@ -1,22 +1,8 @@
-@font-face {
-  font-family: "CMU Bright";
-  src:
-    local("cmunbmr.ttf"),
-    url("../api/pdf_generation/fonts/cmunbmr.ttf") format("truetype");
-}
-
-@font-face {
-  font-family: "CMU Bright SemiBold";
-  src:
-    local("cmunbsr.ttf"),
-    url("../api/pdf_generation/fonts/cmunbsr.ttf") format("truetype");
-}
-
 body {
   margin: 0;
-  background-color: #eeeeee;
+  background-color: #fafaf7;
   font-family:
-    "CMU Bright",
+    "IBM Plex Sans",
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
@@ -37,10 +23,15 @@ code {
 }
 
 * {
-  font-family: "CMU Bright";
-  font-size: 12pt;
   margin: 0;
   padding: 0;
+}
+
+/* 16px on screen is 10pt in the PDF (see $pt in App.scss). Set on the page only, so
+   blocks with a different size in the PDF (positions, account details) can set their own.
+   :where() keeps specificity at zero, so component styles still win. */
+:where(.page) {
+  font-size: 16px;
 }
 
 /* Chrome, Safari, Edge, Opera */

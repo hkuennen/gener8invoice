@@ -1,8 +1,10 @@
 import datetime
 from io import BytesIO
+from xml.sax.saxutils import escape
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import cm
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import (
     BaseDocTemplate,
     Frame,
@@ -11,20 +13,39 @@ from reportlab.platypus import (
     Paragraph,
     Spacer,
     Table,
+    TableStyle,
 )
 
 from pdf_generation.styles import (
-    TABLE_STYLE_POSITIONS_FIRST_PAGE,
-    TABLE_STYLE_POSITIONS_OTHER_PAGES,
+    ACCOUNT_BOTTOM,
+    ACCOUNT_DETAILS_STYLE,
+    ACCOUNT_FIELD_WIDTH,
+    ACCOUNT_FONT_SIZE,
+    ACCOUNT_GROUP_GAP,
+    ACCOUNT_LABEL_GAP,
+    ACCOUNT_ROW_GAP,
+    ADDRESS_FONT_SIZE,
+    COLUMN_WIDTHS,
+    CONTACT_INFOS_COLUMN_WIDTHS,
+    CONTACT_INFOS_SPACE_AFTER,
+    CONTACT_INFOS_STYLE,
+    FIELD_HEIGHT,
+    FIELD_TEXT_INSET,
+    FONT_REGULAR,
+    FONT_SEMIBOLD,
+    FONT_SIZE,
+    MIN_FONT_SIZE,
+    PAGE_MARGIN_SIDE,
+    PAGE_WIDTH,
+    ROW_HEIGHT,
     TABLE_STYLE_SUM,
-    ak_style,
-    av_style,
-    ba_style,
-    bk_style,
-    bv_style,
-    h_style,
-    r_style,
+    TITLE_SPACE_AFTER,
+    positions_table_style,
+    sender_style,
+    title_style,
 )
+
+CELL_PADDING = 6  # ReportLab's default LEFTPADDING and RIGHTPADDING
 
 
 class PDFCreator:
@@ -36,23 +57,21 @@ class PDFCreator:
         doc = BaseDocTemplate(
             buffer,
             pagesize=A4,
-            rightMargin=1.6 * cm,
-            leftMargin=1.6 * cm,
+            rightMargin=PAGE_MARGIN_SIDE,
+            leftMargin=PAGE_MARGIN_SIDE,
             topMargin=0 * cm,
             bottomMargin=1.6 * cm,
         )
 
         Story = []
-        s = Spacer(1, 60)
 
         # Title
-        title = "INVOICE"
-        p_title = Paragraph(title, h_style)
-        Story.append(p_title)
+        Story.append(Paragraph("INVOICE", title_style))
+        Story.append(Spacer(1, TITLE_SPACE_AFTER))
 
         # Contact Infos
         Story = self.generate_contact_infos(Story)
-        Story.append(s)
+        Story.append(Spacer(1, CONTACT_INFOS_SPACE_AFTER))
 
         # Invoice Positions
         Story = self.generate_invoice_positions(Story)
@@ -65,58 +84,34 @@ class PDFCreator:
         return buffer
 
     def generate_contact_infos(self, Story):
-        biller_address = f"""\n
-        \n
-        \n
-        \n
-        <u>{self.data["infos"]["biller_name"]}, {self.data["infos"]["biller_street"]}, {self.data["infos"]["biller_location"]}</u>
-        """
+        infos = self.data["infos"]
+        date = datetime.datetime.strptime(infos["date"], "%Y-%m-%d").strftime("%d.%m.%Y")
+        sender = f"{infos['biller_name']}, {infos['biller_street']}, {infos['biller_location']}"
+        po_number = self.value_of("po_number")
 
-        biller_key = f"""Biller:\n
-        \n
-        \n
-        \n
-        Date:\n
-        Invoice No.:\n
-        {self.check_for_existence(name="po_number", name_on_pdf="PO number:")}
-        """
-
-        biller_value = f"""{self.data["infos"]["biller_name"]}\n
-        {self.data["infos"]["biller_street"]}\n
-        {self.data["infos"]["biller_location"]}\n
-        \n
-        {datetime.datetime.strptime(self.data["infos"]["date"], "%Y-%m-%d").strftime("%d.%m.%Y")}\n
-        {self.data["infos"]["inv_number"]}\n
-        {self.check_for_existence(name="po_number")}
-        """
-
-        col_widths_contact_infos = [7.3 * cm, 6 * cm, 4.5 * cm]
-        table_contact_infos_data = [
-            [
-                Paragraph(biller_address.replace("\n", "<br />"), style=ba_style),
-                Paragraph(biller_key.replace("\n", "<br />"), style=bk_style),
-                Paragraph(biller_value.replace("\n", "<br />"), style=bv_style),
-            ]
+        # One row per line of the address grid: recipient | label | value
+        rows = [
+            ["", "Biller:", infos["biller_name"]],
+            ["", "", infos["biller_street"]],
+            ["", "", infos["biller_location"]],
+            [Paragraph(f"<u>{escape(sender)}</u>", sender_style), "", ""],
+            [self.value_of("recipient_name"), "Date:", date],
+            [self.value_of("recipient_street"), "Invoice No.:", infos["inv_number"]],
+            [self.value_of("recipient_location"), self.label_for("po_number", "PO number:"), po_number],
         ]
 
-        t_contact_infos = Table(
-            table_contact_infos_data, colWidths=col_widths_contact_infos
-        )
+        style = TableStyle(parent=CONTACT_INFOS_STYLE)  # a copy, as fit_column adds to it
+        for column in (0, 2):  # recipient and values
+            fit_column(rows, style, column, CONTACT_INFOS_COLUMN_WIDTHS[column] - 2 * FIELD_TEXT_INSET, ADDRESS_FONT_SIZE)
 
+        t_contact_infos = Table(rows, colWidths=CONTACT_INFOS_COLUMN_WIDTHS, rowHeights=FIELD_HEIGHT)
+        t_contact_infos.setStyle(style)
         Story.append(t_contact_infos)
-
-        recipient = f"""{self.data["infos"]["recipient_name"]}\n
-        {self.data["infos"]["recipient_street"]}\n
-        {self.data["infos"]["recipient_location"]}\n
-        """
-
-        p_recipient = Paragraph(recipient.replace("\n", "<br />"), r_style)
-        Story.append(p_recipient)
         return Story
 
     def generate_invoice_positions(self, Story):
         positions = self.data["positions"]
-        table_invoice_positions_data = [["Pos", "Qty", "Item", "Unit Price", "Amount"]]
+        table_invoice_positions_data = [["Pos", "Qty", "Item", "Unit price", "Amount"]]
         for idx in range(len(positions)):
             arr = []
             for key, value in positions[idx].items():
@@ -127,30 +122,22 @@ class PDFCreator:
                 arr.append(value)
             table_invoice_positions_data.append(arr)
 
-        for i in range(len(positions)):
-            TABLE_STYLE_POSITIONS_FIRST_PAGE.add(
-                "LINEBELOW", (0, i + 1), (-1, i + 1), 0.5, "#EEEEEE"
-            )
-            TABLE_STYLE_POSITIONS_OTHER_PAGES.add(
-                "LINEBELOW", (0, i), (-1, i), 0.5, "#EEEEEE"
-            )
-
-        MAX_ROWS_PER_FIRST_PAGE_BEFORE_PAGINATION = self.data["maxPositionsPerPage"][
+        MAX_ROWS_FIRST_PAGE_WITH_TOTALS = self.data["maxPositionsPerPage"][
             "firstPageBeforePagination"
         ]
-        MAX_ROWS_PER_FIRST_PAGE_AFTER_PAGINATION = self.data["maxPositionsPerPage"][
+        MAX_ROWS_FIRST_PAGE = self.data["maxPositionsPerPage"][
             "firstPageAfterPagination"
         ]
-        MAX_ROWS_PER_OTHER_PAGES_BEFORE_PAGINATION = self.data["maxPositionsPerPage"][
+        MAX_ROWS_OTHER_PAGES_WITH_TOTALS = self.data["maxPositionsPerPage"][
             "otherPagesBeforePagination"
         ]
-        MAX_ROWS_PER_OTHER_PAGES_AFTER_PAGINATION = self.data["maxPositionsPerPage"][
+        MAX_ROWS_OTHER_PAGES = self.data["maxPositionsPerPage"][
             "otherPagesAfterPagination"
         ]
 
         def paginate_positions():
-            max_rows_first_page = MAX_ROWS_PER_FIRST_PAGE_AFTER_PAGINATION
-            max_rows_other_pages = MAX_ROWS_PER_OTHER_PAGES_AFTER_PAGINATION
+            max_rows_first_page = MAX_ROWS_FIRST_PAGE
+            max_rows_other_pages = MAX_ROWS_OTHER_PAGES
 
             positions_per_page = []
             i = 0
@@ -175,87 +162,80 @@ class PDFCreator:
 
         def generate_paginated_tables(Story):
             paginated_positions = paginate_positions()
+            item_column = 2
 
             for idx, page_rows in enumerate(paginated_positions):
-                # Use different table styles for the first page and subsequent pages
-                if idx == 0:
-                    table_style = TABLE_STYLE_POSITIONS_FIRST_PAGE
-                else:
-                    table_style = TABLE_STYLE_POSITIONS_OTHER_PAGES
+                # Only the first page carries the column header row
+                table_style = positions_table_style(len(page_rows), has_header=idx == 0)
+
+                # Shrink an overlong item description instead of letting it run into "Unit price"
+                fit_column(page_rows, table_style, item_column, COLUMN_WIDTHS[item_column] - 2 * CELL_PADDING, FONT_SIZE)
 
                 # Generate the table for the current page
                 self.generate_table(page_rows, table_style, Story)
 
-                # Add a PageBreak after every page except the last one
+                # Break the page when the totals no longer fit below its rows. The first
+                # page's rows include the header row, hence the + 1.
                 if (
                     idx == 0
-                    and len(page_rows) >= MAX_ROWS_PER_FIRST_PAGE_BEFORE_PAGINATION + 1
+                    and len(page_rows) > MAX_ROWS_FIRST_PAGE_WITH_TOTALS + 1
                 ) or (
                     idx > 0
-                    and len(page_rows) > MAX_ROWS_PER_OTHER_PAGES_BEFORE_PAGINATION
+                    and len(page_rows) > MAX_ROWS_OTHER_PAGES_WITH_TOTALS
                 ):
                     Story.append(PageBreak())
 
         generate_paginated_tables(Story)
 
-        table_invoice_sum_data = []
-        table_invoice_sum_data.append(["", "", "", "", ""])
-        table_invoice_sum_data.append(
-            ["Subtotal", "", "", "", f"€ {self.data['amount']['subtotal']:.2f}"]
-        )
-        table_invoice_sum_data.append(["", "", "", "", ""])
-        table_invoice_sum_data.append(
-            ["Tax", f"{self.data['tax']} %", "", "", f"€ {self.data['amount']['tax']:.2f}"]
-        )
-        table_invoice_sum_data.append(["", "", "", "", ""])
-        table_invoice_sum_data.append(
-            ["Total", "", "", "", f"€ {self.data['amount']['total']:.2f}"]
-        )
+        amount = self.data["amount"]
+        table_invoice_sum_data = [
+            ["", "", "", "", ""],
+            ["", "", "", "Subtotal", f"€ {amount['subtotal']:.2f}"],
+            ["", "", "", f"Tax {self.data['tax']} %", f"€ {amount['tax']:.2f}"],
+            ["", "", "", "Total", f"€ {amount['total']:.2f}"],
+        ]
 
         self.generate_table(table_invoice_sum_data, TABLE_STYLE_SUM, Story)
         return Story
 
     def generate_account_details(self, doc):
-        acc_holder_key = f"""
-        {self.check_for_existence(name="acc_holder", name_on_pdf="Account holder:")}\n
-        {self.check_for_existence(name="bank_name", name_on_pdf="Bank name:")}\n
-        """
-
-        acc_holder_value = f"""
-        {self.check_for_existence(name="acc_holder")}\n
-        {self.check_for_existence(name="bank_name")}\n
-        """
-
-        acc_number_key = f"""
-        {self.check_for_existence(name="iban", name_on_pdf="IBAN:")}\n
-        {self.check_for_existence(name="bic", name_on_pdf="BIC:")}\n
-        """
-
-        acc_number_value = f"""
-        {self.check_for_existence(name="iban")}\n
-        {self.check_for_existence(name="bic")}\n
-        """
-
+        # Two groups of label + value; a label only shows when its value is filled in
         table_account_details_data = [
-            [
-                Paragraph(acc_holder_key.replace("\n", "<br />"), style=ak_style),
-                Paragraph(acc_holder_value.replace("\n", "<br />"), style=av_style),
-                Paragraph("\n\n".replace("\n", "<br />")),
-                Paragraph(acc_number_key.replace("\n", "<br />"), style=ak_style),
-                Paragraph(acc_number_value.replace("\n", "<br />"), style=av_style),
-            ]
+            [self.label_for("acc_holder", "Account holder:"), self.value_of("acc_holder"), "",
+             self.label_for("iban", "IBAN:"), self.value_of("iban")],
+            [self.label_for("bank_name", "Bank name:"), self.value_of("bank_name"), "",
+             self.label_for("bic", "BIC:"), self.value_of("bic")],
         ]
 
-        col_widths_account_details = [2.6 * cm, 5.7 * cm, 2.5 * cm, 1.3 * cm, 5.7 * cm]
+        # Label columns are as wide as their widest label, filled in or not (as in the editor)
+        def label_column_width(*labels):
+            return max(stringWidth(label, FONT_SEMIBOLD, ACCOUNT_FONT_SIZE) for label in labels) + ACCOUNT_LABEL_GAP
+
+        col_widths_account_details = [
+            label_column_width("Account holder:", "Bank name:"),
+            ACCOUNT_FIELD_WIDTH,
+            ACCOUNT_GROUP_GAP,
+            label_column_width("IBAN:", "BIC:"),
+            ACCOUNT_FIELD_WIDTH,
+        ]
+
+        style = TableStyle(parent=ACCOUNT_DETAILS_STYLE)  # a copy, as fit_column adds to it
+        for column in (1, 4):  # values
+            fit_column(table_account_details_data, style, column, ACCOUNT_FIELD_WIDTH - 2 * FIELD_TEXT_INSET, ACCOUNT_FONT_SIZE)
+
         t_account_details = Table(
-            table_account_details_data, colWidths=col_widths_account_details
+            table_account_details_data,
+            colWidths=col_widths_account_details,
+            rowHeights=[FIELD_HEIGHT + ACCOUNT_ROW_GAP, FIELD_HEIGHT],
         )
+        t_account_details.setStyle(style)
 
+        # Drawn at a fixed position at the bottom of every page, centred
         def fixed_position(canvas, doc):
-            t_account_details.wrapOn(canvas, doc.width, doc.height)
-            t_account_details.drawOn(canvas, 1.6 * cm, 0.6 * cm)
+            width, _ = t_account_details.wrapOn(canvas, doc.width, doc.height)
+            t_account_details.drawOn(canvas, (PAGE_WIDTH - width) / 2, ACCOUNT_BOTTOM)
 
-        frame = Frame(1.6 * cm, 0, doc.width, doc.height, id="fixed_frame")
+        frame = Frame(doc.leftMargin, 0, doc.width, doc.height, leftPadding=0, rightPadding=0, id="fixed_frame")
         template = PageTemplate(
             id="fixed_template", frames=[frame], onPage=fixed_position
         )
@@ -264,20 +244,33 @@ class PDFCreator:
         return doc
 
     # helper methods
-    def check_for_existence(self, **kwargs):
-        name = kwargs["name"]
+    def value_of(self, name):
+        """The field's value, or "" when it is not filled in."""
+        return self.data["infos"].get(name) or ""
 
-        if not self.data["infos"].get(name):
-            return "\n"
-
-        if "name_on_pdf" in kwargs:
-            return kwargs["name_on_pdf"] + "\n"
-
-        return self.data["infos"][name] + "\n"
+    def label_for(self, name, label):
+        """The label, or "" when its field is not filled in."""
+        return label if self.value_of(name) else ""
 
     def generate_table(self, rows, style, Story):
-        col_widths = [1.3 * cm, 1.5 * cm, 10.5 * cm, 2.3 * cm, 2.1 * cm]
-        page_table = Table(rows, colWidths=col_widths)
+        page_table = Table(rows, colWidths=COLUMN_WIDTHS, rowHeights=[ROW_HEIGHT] * len(rows))
         page_table.setStyle(style)
         Story.append(page_table)
         return Story
+
+
+def fit_column(rows, style, column, max_width, size, font=FONT_REGULAR):
+    """Keep every cell of a column on one line within max_width: shrink the font size of
+    text that is too wide, down to MIN_FONT_SIZE, and cut it short if it still doesn't fit."""
+    for row, cells in enumerate(rows):
+        text = cells[column]
+        if not isinstance(text, str):
+            continue
+        fitted = size
+        while fitted > MIN_FONT_SIZE and stringWidth(text, font, fitted) > max_width:
+            fitted -= 0.25
+        while len(text) > 1 and stringWidth(text, font, fitted) > max_width:
+            text = text[:-2] + "…"
+        cells[column] = text
+        if fitted < size:
+            style.add("FONTSIZE", (column, row), (column, row), fitted)

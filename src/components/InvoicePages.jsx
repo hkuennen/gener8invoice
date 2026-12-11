@@ -26,14 +26,10 @@ const InvoicePages = ({
       return (
         <Fragment key={index}>
           <div className="page">
-            {isFirstPage && (
-              <>
-                {contactInfo}
-                <br />
-              </>
-            )}
+            {isFirstPage && <div className="page__head">{contactInfo}</div>}
             <div className="positions" role="table">
-              <PositionsHeader isFirstPage={isFirstPage} />
+              {/* Like the PDF, only the first page has the column header row */}
+              {isFirstPage && <PositionsHeader />}
               <PositionsBody
                 positions={positions}
                 startIndex={startIndex}
@@ -42,9 +38,11 @@ const InvoicePages = ({
               />
             </div>
             {isLastPage && (
-              <button className="add" onClick={handleAddPosition}>
-                +
-              </button>
+              <div className="positions__add">
+                <button className="add" onClick={handleAddPosition}>
+                  + Add position
+                </button>
+              </div>
             )}
             {isLastPage && totalsFit && totals}
             {accountDetails}

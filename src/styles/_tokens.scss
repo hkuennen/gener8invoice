@@ -1,0 +1,55 @@
+// Design tokens shared by the site (landing sections) and the invoice editor
+
+$site-bg: #fafaf7;
+$sheet-bg: #fdfdfb;
+$line: #dfe3e8;
+$line-strong: #aab3bf;
+
+$ink: #0f172a;
+$ink-muted: #475569;
+$ink-faint: #7b8794;
+
+$slate-400: #94a3b8;
+$slate-600: #475569;
+
+$emerald-50: #ecfdf5;
+$emerald-100: #d1fae5;
+$emerald-300: #6ee7b7;
+$emerald-500: #10b981;
+$emerald-600: #059669;
+$emerald-700: #047857;
+$emerald-800: #065f46;
+
+$amber-50: #fffbeb;
+$amber-300: #fcd34d;
+$amber-400: #fbbf24;
+
+$font-sans:
+  "IBM Plex Sans",
+  system-ui,
+  -apple-system,
+  "Segoe UI",
+  sans-serif;
+$font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+
+// Gradient stops. Use them through the mixins below, which add an sRGB fallback for
+// browsers without `in oklch` interpolation.
+$grad-accent:
+  #34d399 0%,
+  #2dd4bf 35%,
+  #38bdf8 70%,
+  #818cf8 100%; // logo, gear
+$grad-text:
+  #10b981 0%,
+  #0ea5e9 55%,
+  #6366f1 100%; // gradient text on white
+$grad-soft:
+  #d1fae5 0%,
+  #ccfbf1 30%,
+  #e0f2fe 65%,
+  #e0e7ff 100%; // editor band
+
+@mixin gradient-bg($angle, $stops) {
+  background-image: linear-gradient($angle, $stops);
+  background-image: linear-gradient($angle in oklch, $stops);
+}

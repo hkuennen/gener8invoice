@@ -1,31 +1,59 @@
-$border-color: #666;
-$shadow-color: #ccc;
-$background-color: #eee;
+@use "sass:math";
+@use "styles/tokens" as *;
+
 $text-light: #fff;
+
+// ---------- Page geometry ----------
+// The page is A4 drawn at a fixed scale, so every length from the PDF (in points, see
+// api/pdf_generation/styles.py) converts with $pt. The PDF mirrors the layout below (it uses
+// the same pixel values via px()), so change both together; the rows-per-page limits in
+// utils/constants.js are derived from them.
 $a4-format-width: 955px;
-$a4-format-height: 1283px;
+$pt: math.div($a4-format-width, 595.276); // 1 PDF point on screen
+$a4-format-height: 841.89 * $pt;
+
+$page-margin-top: 51.35 * $pt; // top of the PDF frame
+$table-width: 501.73 * $pt; // sum of the PDF column widths (17.7 cm)
+$page-margin-left: math.div($a4-format-width - $table-width, 2); // tables are centred, as in the PDF
+$page-head-height: 228 * $pt; // title + addresses on the first page, down to the positions table
+$row-height: 24 * $pt; // ROW_HEIGHT in styles.py
+$table-font-size: 9 * $pt; // FONT_SIZE in styles.py; the total is one point larger
+$cell-padding: 6 * $pt; // ReportLab's default cell padding
+$cm: 28.3465 * $pt;
+$account-details-bottom: 17.01 * $pt; // account table bottom (0.6 cm) in the PDF
+$field-height: 28px;
+
+// First-page header (generate_contact_infos in create.py)
+$address-top: 48px; // below the top of the header
+$sender-offset: 20px; // sender line: 14px tall, this far above the recipient
+$recipient-field-width: 300px;
+$biller-field-width: 5.9 * $cm;
+$label-gap: 10px;
+
+// Account details (generate_account_details in create.py)
+$account-field-width: 260px;
+$account-label-gap: 8px;
+$account-group-gap: 24px;
+$account-row-gap: 6px;
+
+// Neutral table colours, the same as in styles.py
+$table-header-bg: #f1f5f9;
+$table-header-text: #334155;
+$table-subtotal-bg: #f8fafc;
+$table-rule: #e2e8f0;
 
 $a4-size: 976px;
 $tablet: 768px;
 $mobile: 480px;
 
-$green-500: #22c55e;
-$green-700: #15803d;
-$gray-100: #f3f4f6;
+$gray-50: #f9fafb;
 $gray-200: #e5e7eb;
 $gray-500: #6b7280;
 $slate-500: #64748b;
 
-// Shared column layout: pos | qty | item | unit price | amount | delete
-$invoice-columns: 5fr 13fr 52fr 17fr 17fr 1.5rem;
-
-$shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-$shadow-lg:
-  0 10px 15px -3px rgba(0, 0, 0, 0.1),
-  0 4px 6px -4px rgba(0, 0, 0, 0.1);
-$shadow-xl:
-  0 20px 25px -5px rgba(0, 0, 0, 0.1),
-  0 8px 10px -6px rgba(0, 0, 0, 0.1);
+// Column widths of the PDF tables (generate_table in create.py): pos | qty | item | unit price | amount.
+// The delete buttons sit outside, in the right margin.
+$invoice-columns: (1.3 * $cm) (1.5 * $cm) (8.9 * $cm) (3.2 * $cm) (2.8 * $cm); // same as COLUMN_WIDTHS in styles.py
 
 *,
 ::before,
@@ -105,27 +133,43 @@ h1 {
 
 %form-control {
   appearance: none;
-  height: 1.25rem;
+  height: $field-height;
   width: 100%;
   padding: 0 0.5rem;
-  font-size: 1rem;
+  font-size: inherit;
   line-height: 1.5rem;
   background-color: #fff;
-  border: 1px solid $gray-100;
+  border: 1px solid $gray-200;
   border-radius: 0.25rem;
-  box-shadow: $shadow-sm;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  &:placeholder-shown {
+    background-color: $gray-50;
+  }
 
   &:hover {
-    border-color: $gray-500;
+    border-color: $slate-400;
   }
 
   &:focus {
     outline: 2px solid transparent;
     outline-offset: 2px;
-    border-color: $green-500;
-    box-shadow:
-      0 0 0 1px $green-500,
-      $shadow-sm;
+    background-color: #fff;
+    border-color: $emerald-500;
+    box-shadow: 0 0 0 3px rgba($emerald-500, 0.2);
+  }
+
+  // Required but empty, once the user has left the field or tried to download
+  &:user-invalid {
+    background-color: $amber-50;
+    border-color: $amber-300;
+  }
+
+  &:user-invalid:focus {
+    border-color: $amber-400;
+    box-shadow: 0 0 0 3px rgba($amber-400, 0.25);
   }
 }
 
@@ -155,75 +199,130 @@ select {
   print-color-adjust: exact;
 }
 
-%button {
-  color: $text-light;
-  font-weight: 700;
-  background-color: $green-500;
-
-  &:hover {
-    background-color: $green-700;
-  }
-}
-
+// "+ Add position": an editor control, not part of the PDF
 .add {
-  @extend %button;
+  display: inline-flex;
+  align-items: center;
   margin: 0.25rem 0.75rem;
   padding: 0.125rem 0.5rem;
-  border-radius: 0.5rem;
-  box-shadow: $shadow-xl;
+  font-weight: 500;
+  color: $emerald-700;
+  background-color: $emerald-50;
+  border: 1px dashed $emerald-300;
+  border-radius: 6px;
+
+  &:hover {
+    background-color: $emerald-100;
+  }
 }
 
 // Components
 
 .app {
   text-align: left;
-  background-color: $background-color;
+  color: $ink;
+  background-color: $site-bg;
 }
 
+// Pages overlap the bottom of the editor band
 .invoice {
-  margin-top: 40px;
+  position: relative;
+  z-index: 3;
+  margin-top: -170px;
+  padding-bottom: 60px;
+
+  &__actions {
+    display: flex;
+    justify-content: center;
+    margin-top: 32px;
+  }
 }
 
 .page {
   position: relative;
   width: $a4-format-width;
   height: $a4-format-height;
-  margin: 9px auto;
-  padding: 80px;
+  margin: 0 auto 32px;
+  padding: $page-margin-top ($a4-format-width - $page-margin-left - $table-width) 0 $page-margin-left;
   background-color: $text-light;
-  border: solid 0.75px $border-color;
-  border-radius: 16px;
-  box-shadow: 5px 5px 5px $shadow-color;
+  border-radius: 2px;
+  box-shadow:
+    0 40px 80px -30px rgba($ink, 0.22),
+    0 0 0 1px rgba($ink, 0.06);
+
+  // First-page header: fixed height so the positions table starts where it does in the PDF.
+  // Everything inside sits on a grid of $field-height rows, which generate_contact_infos() mirrors.
+  &__head {
+    position: relative;
+    height: $page-head-height;
+  }
 }
 
 .title {
-  padding-bottom: 20px;
+  font-size: 16 * $pt;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .address {
-  display: flex;
-  justify-content: space-between;
-  height: 250px;
-  width: auto;
-  margin-bottom: 50px;
+  position: absolute;
+  top: $address-top;
+  left: 0;
+  right: 0;
+  font-size: 10 * $pt;
+
+  &__label {
+    justify-self: end;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &--empty {
+      visibility: hidden;
+    }
+  }
+
+  // An empty row between the biller's address and the invoice details
+  &__gap {
+    grid-column: 1 / -1;
+  }
 }
 
+// Recipient: rows 4 to 6, with the sender line just above
 .contact_info {
-  padding-top: 90px;
-  align-self: center;
-  line-height: 1.3em;
+  position: absolute;
+  top: 4 * $field-height;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: $recipient-field-width;
 }
 
+// Biller (rows 0 to 2) and invoice details (rows 4 to 6), labels right-aligned before the fields
 .invoice_info {
-  line-height: 1.3em;
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: auto $biller-field-width;
+  grid-auto-rows: $field-height;
+  column-gap: $label-gap;
+  align-items: center;
+
+  input {
+    grid-column: 2;
+  }
 }
 
 .sender {
-  margin: 10px 0;
+  position: absolute;
+  top: -$sender-offset;
+  left: 0;
 
   &--underline {
+    font-size: 7.5 * $pt;
+    line-height: 14px;
+    white-space: nowrap;
     text-decoration: underline;
-    font-size: 9pt;
   }
 }
 
@@ -231,9 +330,8 @@ select {
 %invoice-grid {
   display: grid;
   grid-template-columns: $invoice-columns;
-  column-gap: 0.25rem;
   align-items: center;
-  line-height: 24px;
+  font-size: $table-font-size;
 }
 
 .positions {
@@ -241,47 +339,81 @@ select {
 
   &__row {
     @extend %invoice-grid;
-    min-height: 2px;
-    border-bottom: 1pt solid $background-color;
+    position: relative; // anchors the delete button in the margin
+    height: $row-height;
+    border-bottom: 1px solid $table-rule;
 
     &--header {
-      background-color: $background-color;
-      border-bottom: 1pt solid $text-light;
+      font-weight: 600;
+      color: $table-header-text;
+      background-color: $table-header-bg;
+      border-bottom: 0;
     }
   }
 
+  // Text starts one cell padding into its column, as in the PDF: plain text through
+  // padding, text in a field through the field's border and padding.
   &__heading {
     min-width: 0;
-    padding: 1px;
-    font-weight: 700;
-    text-align: center;
+    padding-left: $cell-padding;
   }
 
   &__cell {
     min-width: 0; // lets grid items shrink below their content width
-    padding: 1px;
+    padding-right: 4px; // space between neighbouring fields
 
-    &--pos {
-      text-align: center;
+    &--pos,
+    &--amount {
+      padding-left: $cell-padding;
     }
+
+    // In the right margin, outside the table area the PDF prints
+    &--delete {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: -32px;
+      display: flex;
+      align-items: center;
+      padding: 0;
+    }
+  }
+
+  &__input {
+    padding-left: calc(#{$cell-padding} - 1px);
   }
 
   &__price {
     position: relative;
+    display: flex;
+    align-items: center;
   }
 
+  // "€ " sits where the PDF prints it; the number follows it
   &__currency {
     position: absolute;
-    left: 0.375rem;
+    left: $cell-padding;
     color: $slate-500;
   }
 
   &__input--price {
-    padding-left: 1.5rem;
+    padding-left: calc(#{$cell-padding + 7.75 * $pt} - 1px); // 7.75pt = "€ " at 9pt
   }
 
   &__delete {
+    color: $slate-400;
     cursor: pointer;
+
+    &:hover {
+      color: $slate-600;
+    }
+  }
+
+  // Row that holds "+ Add position"; the PDF leaves the same gap before the totals
+  &__add {
+    display: flex;
+    align-items: center;
+    height: $row-height;
   }
 }
 
@@ -290,37 +422,32 @@ select {
   @extend %invoice-grid;
   width: 100%;
 
-  &__rule,
-  &__row,
-  &__spacer {
-    grid-column: 4 / -1; // through the delete column, so the right edge matches .positions
-  }
-
-  &__rule {
-    height: 2px;
-    background-color: $background-color;
-    border-bottom: 1pt solid $text-light;
+  // On a page of its own, leave the gap row the PDF has above the totals
+  &:first-child {
+    margin-top: $row-height;
   }
 
   &__row {
+    grid-column: 4 / -1; // "Unit price" and "Amount", like the PDF's totals
     display: grid;
     grid-template-columns: subgrid; // inherits the parent column widths
     align-items: center;
-    border-bottom: 1pt solid $background-color;
+    height: $row-height;
+    border-bottom: 1px solid $table-rule;
 
     > * {
       min-width: 0;
-      padding: 1px;
+      padding-left: $cell-padding;
     }
 
     &--subtotal {
-      background-color: $background-color;
-      border-bottom: 1pt solid $text-light;
+      background-color: $table-subtotal-bg;
     }
 
     &--total {
+      font-size: $table-font-size + $pt;
       font-weight: 600;
-      border-bottom: 1pt solid $text-light;
+      border-bottom: 3px double $ink;
     }
   }
 
@@ -328,22 +455,6 @@ select {
     display: flex;
     align-items: center;
     gap: 0.25rem;
-  }
-
-  &__amount {
-    &--subtotal {
-      text-decoration-line: underline;
-      text-decoration-style: solid;
-    }
-
-    &--total {
-      text-decoration-line: underline;
-      text-decoration-style: double;
-    }
-  }
-
-  &__spacer {
-    height: 24px;
   }
 }
 
@@ -354,7 +465,7 @@ select {
 
   &__input {
     width: 3rem;
-    height: 1.5rem;
+    height: $field-height;
     padding: 0 0.25rem;
     text-align: right;
     -moz-appearance: textfield;
@@ -364,55 +475,40 @@ select {
       -webkit-appearance: none;
     }
   }
-
-  // Only the chevron is visible
-  &__presets {
-    width: 1.25rem;
-    padding: 0;
-    color: transparent;
-    background-position: center;
-
-    option {
-      color: initial;
-    }
-  }
 }
 
-.submit {
-  display: flex;
-  justify-content: center;
-  margin-top: 30px;
-  margin-bottom: 40px;
-
-  &__button {
-    @extend %button;
-    margin: 1.25rem;
-    padding: 0.5rem 1rem;
-    border-radius: 0.25rem;
-    box-shadow: $shadow-lg;
-    cursor: pointer;
-
-    &--secondary {
-      color: $green-700;
-      background-color: $text-light;
-      border: 1px solid $green-500;
-
-      &:hover {
-        background-color: $gray-100;
-      }
-    }
-  }
-}
-
+// Pinned to the bottom of every page, like the PDF: two centred groups of label + field.
+// The top edge (~786pt) must stay below where position rows may end (778.88pt, see
+// utils/constants.js), so mind the height when adding fields.
 .account_details {
   position: absolute;
+  bottom: $account-details-bottom;
+  left: 0;
+  right: 0;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
-  gap: 12px;
-  top: 1208px;
-  left: 120px;
-  right: 120px;
+  gap: $account-group-gap;
+  font-size: 9 * $pt;
+
+  &__group {
+    display: grid;
+    grid-template-columns: auto $account-field-width;
+    grid-auto-rows: $field-height;
+    column-gap: $account-label-gap;
+    row-gap: $account-row-gap;
+    align-items: center;
+  }
+
+  // Shown once its field has a value, as in the PDF; hidden labels keep their width
+  &__label {
+    justify-self: end;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &--empty {
+      visibility: hidden;
+    }
+  }
 }
 
 // Responsive Styles

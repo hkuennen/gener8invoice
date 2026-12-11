@@ -1,5 +1,10 @@
 import { useRef } from "react";
 
+/**
+ * First-page header: title, sender line, recipient and the biller's invoice details.
+ * Laid out on the same grid of rows the PDF uses (generate_contact_infos in api/pdf_generation/create.py),
+ * including the labels the PDF prints next to the biller's details.
+ */
 const ContactInfo = ({ infos, handleInfosChange }) => {
   const refDate = useRef();
 
@@ -14,36 +19,33 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
               {infos.biller_location || "Postcode and Location"}
             </p>
           </div>
-          <div>
-            <input
-              type="text"
-              name="recipient_name"
-              value={infos.recipient_name ?? ""}
-              placeholder="Recipient Name"
-              onChange={(e) => handleInfosChange(e)}
-              required
-            />
-            <br />
-            <input
-              type="text"
-              name="recipient_street"
-              value={infos.recipient_street ?? ""}
-              placeholder="Street"
-              onChange={(e) => handleInfosChange(e)}
-              required
-            />
-            <br />
-            <input
-              type="text"
-              name="recipient_location"
-              value={infos.recipient_location ?? ""}
-              placeholder="Postcode and Location"
-              onChange={(e) => handleInfosChange(e)}
-              required
-            />
-          </div>
+          <input
+            type="text"
+            name="recipient_name"
+            value={infos.recipient_name ?? ""}
+            placeholder="Recipient Name"
+            onChange={(e) => handleInfosChange(e)}
+            required
+          />
+          <input
+            type="text"
+            name="recipient_street"
+            value={infos.recipient_street ?? ""}
+            placeholder="Street"
+            onChange={(e) => handleInfosChange(e)}
+            required
+          />
+          <input
+            type="text"
+            name="recipient_location"
+            value={infos.recipient_location ?? ""}
+            placeholder="Postcode and Location"
+            onChange={(e) => handleInfosChange(e)}
+            required
+          />
         </div>
         <div className="invoice_info">
+          <span className="address__label">Biller:</span>
           <input
             type="text"
             name="biller_name"
@@ -52,7 +54,6 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
             onChange={(e) => handleInfosChange(e)}
             required
           />
-          <br />
           <input
             type="text"
             name="biller_street"
@@ -61,7 +62,6 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
             onChange={(e) => handleInfosChange(e)}
             required
           />
-          <br />
           <input
             type="text"
             name="biller_location"
@@ -70,8 +70,8 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
             onChange={(e) => handleInfosChange(e)}
             required
           />
-          <br />
-          <br />
+          <div className="address__gap" aria-hidden="true" />
+          <span className="address__label">Date:</span>
           <input
             type={infos.date ? "date" : "text"}
             name="date"
@@ -84,7 +84,7 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
             onChange={(e) => handleInfosChange(e)}
             required
           />
-          <br />
+          <span className="address__label">Invoice No.:</span>
           <input
             type="text"
             name="inv_number"
@@ -93,7 +93,8 @@ const ContactInfo = ({ infos, handleInfosChange }) => {
             onChange={(e) => handleInfosChange(e)}
             required
           />
-          <br />
+          {/* Like the PDF, the label only shows once there is a PO number */}
+          <span className={`address__label${infos.po_number ? "" : " address__label--empty"}`}>PO number:</span>
           <input
             type="text"
             name="po_number"

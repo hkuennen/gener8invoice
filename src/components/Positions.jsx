@@ -1,24 +1,21 @@
-import { faTrashCan } from "@fortawesome/free-regular-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-
-export const PositionsHeader = ({ isFirstPage }) => {
+export const PositionsHeader = () => {
   return (
     <div className="positions__header" role="rowgroup">
       <div className="positions__row positions__row--header" role="row">
         <div className="positions__heading" role="columnheader">
-          {isFirstPage && "Pos"}
+          Pos
         </div>
         <div className="positions__heading" role="columnheader">
-          {isFirstPage && "Qty"}
+          Qty
         </div>
         <div className="positions__heading" role="columnheader">
-          {isFirstPage && "Item"}
+          Item
         </div>
         <div className="positions__heading" role="columnheader">
-          {isFirstPage && "Unit price"}
+          Unit price
         </div>
         <div className="positions__heading" role="columnheader">
-          {isFirstPage && "Amount"}
+          Amount
         </div>
       </div>
     </div>
@@ -80,9 +77,9 @@ export const PositionsBody = ({ positions, startIndex, handlePositionsChange, ha
             <label>€ </label>
             {parseFloat(row.amount).toFixed(2)}
           </div>
-          <div className="positions__cell" role="cell">
+          <div className="positions__cell positions__cell--delete" role="cell">
             <button className="positions__delete" onClick={(e) => handleRemovePosition(e, startIndex + idx)}>
-              <FontAwesomeIcon icon={faTrashCan} />
+              🗑️
             </button>
           </div>
         </div>
