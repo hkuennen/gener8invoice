@@ -1,49 +1,40 @@
+import { Fragment } from "react";
+
+// Two groups, as in the PDF (generate_account_details in api/pdf_generation/create.py)
+const ACCOUNT_FIELDS = [
+  [
+    { name: "acc_holder", label: "Account holder:", placeholder: "Account holder (optional)" },
+    { name: "bank_name", label: "Bank name:", placeholder: "Bank name (optional)" }
+  ],
+  [
+    { name: "iban", label: "IBAN:", placeholder: "IBAN (optional)" },
+    { name: "bic", label: "BIC:", placeholder: "BIC (optional)" }
+  ]
+];
+
 const AccountDetails = ({ infos, handleInfosChange }) => {
   return (
-    <>
-      <div className="account_details">
-        <div className="account_holder">
-          <input
-            type="text"
-            name="acc_holder"
-            value={infos.acc_holder ?? ""}
-            placeholder="Account holder (optional)"
-            size="50"
-            onChange={(e) => handleInfosChange(e)}
-          />
-          <br />
-          <input
-            type="text"
-            name="bank_name"
-            value={infos.bank_name ?? ""}
-            placeholder="Bank name (optional)"
-            size="50"
-            onChange={(e) => handleInfosChange(e)}
-          />
-          <br />
+    <div className="account_details">
+      {ACCOUNT_FIELDS.map((group) => (
+        <div className="account_details__group" key={group[0].name}>
+          {group.map(({ name, label, placeholder }) => (
+            <Fragment key={name}>
+              {/* The PDF prints a label only next to a filled-in value */}
+              <span className={`account_details__label${infos[name] ? "" : " account_details__label--empty"}`}>
+                {label}
+              </span>
+              <input
+                type="text"
+                name={name}
+                value={infos[name] ?? ""}
+                placeholder={placeholder}
+                onChange={(e) => handleInfosChange(e)}
+              />
+            </Fragment>
+          ))}
         </div>
-        <div className="account_number">
-          <input
-            type="text"
-            name="iban"
-            value={infos.iban ?? ""}
-            placeholder="IBAN (optional)"
-            size="50"
-            onChange={(e) => handleInfosChange(e)}
-          />
-          <br />
-          <input
-            type="text"
-            name="bic"
-            value={infos.bic ?? ""}
-            placeholder="BIC (optional)"
-            size="50"
-            onChange={(e) => handleInfosChange(e)}
-          />
-          <br />
-        </div>
-      </div>
-    </>
+      ))}
+    </div>
   );
 };
 

@@ -1,0 +1,718 @@
+// Site chrome around the invoice editor: nav, hero, "how it works", editor band, footer.
+// The look borrows from engineering drawings: sheet frame, zone markers, title block,
+// detail callouts and dimension lines.
+@use "tokens" as *;
+
+$sheet-gutter: 18px;
+$step-gap: 36px;
+
+html {
+  scroll-behavior: smooth;
+}
+
+.container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+
+// ---------- Buttons ----------
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 12px 20px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: 500 15px/1.2 $font-sans;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+
+  &:focus-visible {
+    outline: 2px solid $emerald-500;
+    outline-offset: 2px;
+  }
+
+  &--primary {
+    color: #fff;
+    background-color: $emerald-700;
+
+    &:hover {
+      background-color: $emerald-800;
+    }
+  }
+
+  &--ghost {
+    color: $ink;
+    background-color: #fff;
+    border-color: $line-strong;
+
+    &:hover {
+      border-color: $ink-muted;
+    }
+  }
+
+  &--sm {
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+}
+
+// ---------- Nav ----------
+
+.site-nav {
+  &__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 76px;
+  }
+
+  &__links {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    font-size: 15px;
+    color: $ink-muted;
+  }
+
+  &__link {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: $ink;
+    }
+  }
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: $ink;
+  text-decoration: none;
+
+  &__mark {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    @include gradient-bg(120deg, $grad-accent);
+  }
+
+  &__accent {
+    font-weight: inherit;
+    color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+    @include gradient-bg(90deg, $grad-text);
+  }
+}
+
+// ---------- Hero: a drawing sheet ----------
+
+.hero {
+  padding-top: 6px;
+
+  &__sheet {
+    position: relative;
+    padding: 70px 58px 150px;
+    border: 1px solid $line-strong;
+    background-color: $sheet-bg;
+    background-image:
+      linear-gradient(rgba($ink, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba($ink, 0.035) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-position: $sheet-gutter $sheet-gutter;
+
+    // inner frame line
+    &::before {
+      content: "";
+      position: absolute;
+      inset: $sheet-gutter;
+      border: 1px solid $line-strong;
+      pointer-events: none;
+    }
+  }
+
+  &__grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 24px;
+    align-items: center;
+  }
+
+  &__title {
+    margin-bottom: 38px;
+    font-size: 58px;
+    font-weight: 600;
+    line-height: 1.07;
+    letter-spacing: -0.025em;
+    color: $ink;
+  }
+
+  // Dimension line under "A4 page." with its measurement in the middle
+  &__dim {
+    position: relative;
+    white-space: nowrap;
+
+    &::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -16px;
+      height: 11px;
+      border-left: 1.5px solid $emerald-600;
+      border-right: 1.5px solid $emerald-600;
+      background: linear-gradient($emerald-600, $emerald-600) center / 100% 1.5px no-repeat;
+    }
+
+    &::before {
+      content: attr(data-dim);
+      position: absolute;
+      z-index: 1;
+      left: 50%;
+      bottom: -18px;
+      transform: translateX(-50%);
+      padding: 0 6px;
+      font: 500 11px/15px $font-mono;
+      letter-spacing: 0;
+      color: $emerald-700;
+      background-color: $sheet-bg;
+    }
+  }
+
+  &__lead {
+    max-width: 520px;
+    font-size: 18px;
+    line-height: 1.65;
+    color: $ink-muted;
+
+    strong {
+      font-weight: 600;
+      color: $ink;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+  }
+}
+
+.hero-art {
+  display: block;
+  width: 100%;
+  height: auto;
+
+  &__mono {
+    font-family: $font-mono;
+  }
+
+  &__print-line {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: hero-print 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  &__scan {
+    animation: hero-scan 6s linear infinite;
+  }
+}
+
+@keyframes hero-print {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes hero-scan {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  8%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(268px);
+    opacity: 0;
+  }
+}
+
+// Zone markers in the gutter between the outer and inner frame
+.zones {
+  position: absolute;
+  display: grid;
+  font: 400 10px $font-mono;
+  color: #8a94a3;
+  background-color: $sheet-bg;
+
+  span {
+    display: grid;
+    place-items: center;
+  }
+
+  &--top,
+  &--bottom {
+    left: $sheet-gutter;
+    right: $sheet-gutter;
+    height: $sheet-gutter - 1px;
+    grid-template-columns: repeat(6, 1fr);
+
+    span + span {
+      border-left: 1px solid $line-strong;
+    }
+  }
+
+  &--top {
+    top: 0;
+  }
+
+  &--bottom {
+    bottom: 0;
+  }
+
+  &--left,
+  &--right {
+    top: $sheet-gutter;
+    bottom: $sheet-gutter;
+    width: $sheet-gutter - 1px;
+    grid-template-rows: repeat(4, 1fr);
+
+    span + span {
+      border-top: 1px solid $line-strong;
+    }
+  }
+
+  &--left {
+    left: 0;
+  }
+
+  &--right {
+    right: 0;
+  }
+}
+
+// Title block in the bottom-right corner, inside the inner frame
+.title-block {
+  position: absolute;
+  right: $sheet-gutter + 1px;
+  bottom: $sheet-gutter + 1px;
+  display: grid;
+  grid-template-columns: 1.6fr 1.45fr 0.75fr 0.75fr;
+  gap: 1px;
+  width: 640px;
+  background-color: $line-strong; // shows through the gaps as cell borders
+  border-top: 1px solid $line-strong;
+  border-left: 1px solid $line-strong;
+
+  &__cell {
+    padding: 6px 10px 8px;
+    background-color: $sheet-bg;
+  }
+
+  &__label {
+    margin-bottom: 2px;
+    font: 500 9.5px $font-mono;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: $ink-faint;
+  }
+
+  &__value {
+    font: 400 12.5px $font-mono;
+    color: $ink;
+  }
+
+  &__cell--title &__value {
+    font: 600 15px $font-sans;
+    letter-spacing: -0.01em;
+  }
+}
+
+// ---------- Section heads ----------
+
+.callout {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 400 13px $font-mono;
+  color: $ink-muted;
+
+  &__letter {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    font-weight: 500;
+    color: $ink;
+    border: 1.5px solid $ink;
+    border-radius: 50%;
+  }
+}
+
+.section-title {
+  margin: 14px 0 12px;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: $ink;
+}
+
+// ---------- How it works ----------
+
+.how {
+  padding: 110px 0 120px;
+
+  &__intro {
+    max-width: 620px;
+    font-size: 18px;
+    line-height: 1.6;
+    color: $ink-muted;
+  }
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  column-gap: $step-gap;
+  margin-top: 52px;
+  list-style: none;
+}
+
+.step {
+  // Numbered node on a line that runs through all steps
+  &__node {
+    position: relative;
+    height: 28px;
+    margin-bottom: 22px;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 13px;
+      border-top: 1px solid $line-strong;
+    }
+  }
+
+  &:not(:last-child) &__node::before {
+    right: -$step-gap;
+  }
+
+  // end tick
+  &:last-child &__node::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 7px;
+    height: 13px;
+    border-left: 1px solid $line-strong;
+  }
+
+  &__number {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    font: 500 12px $font-mono;
+    background-color: $site-bg;
+    border: 1.5px solid $ink;
+    border-radius: 50%;
+  }
+
+  &__preview {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    height: 156px;
+    margin-bottom: 22px;
+    padding: 18px;
+    background-color: #fff;
+    border: 1px dashed $line-strong;
+    border-radius: 4px;
+  }
+
+  &__title {
+    margin-bottom: 8px;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  &__text {
+    font-size: 16px;
+    line-height: 1.6;
+    color: $ink-muted;
+  }
+}
+
+.preview-field {
+  display: block;
+  height: 28px;
+  padding: 4px 10px;
+  overflow: hidden;
+  font-size: 14px;
+  white-space: nowrap;
+  color: #1f2937;
+  background-color: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+
+  &--empty {
+    color: #9ca3af;
+    background-color: #f9fafb;
+  }
+
+  &--focus {
+    border-color: $emerald-500;
+    box-shadow: 0 0 0 3px rgba($emerald-500, 0.2);
+
+    // blinking caret
+    &::after {
+      content: "";
+      display: inline-block;
+      width: 1.5px;
+      height: 16px;
+      margin-left: 1px;
+      vertical-align: -3px;
+      background-color: #1f2937;
+      animation: caret-blink 1.1s steps(1) infinite;
+    }
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.preview-row {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 13px;
+  border-bottom: 1px solid #f1f5f9;
+
+  &__qty,
+  &__amount {
+    font: 400 12px $font-mono;
+    color: $ink-muted;
+  }
+
+  &__amount {
+    color: $ink;
+  }
+}
+
+.add--preview {
+  align-self: flex-start;
+  margin: 6px 0 0;
+  padding: 4px 10px;
+  font: 500 12px $font-sans;
+}
+
+.preview-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  &__name {
+    font: 500 13px $font-mono;
+  }
+
+  &__meta {
+    margin-top: 2px;
+    font-size: 12.5px;
+    color: $ink-muted;
+  }
+
+  &__done {
+    margin-top: 12px;
+    font-size: 13px;
+    color: $emerald-700;
+  }
+}
+
+// ---------- Editor band ----------
+
+.editor-band {
+  position: relative;
+  padding: 110px 0 200px;
+  @include gradient-bg(120deg, $grad-soft);
+
+  // soft edges into the page background
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+  }
+
+  &::before {
+    top: 0;
+    height: 90px;
+    background: linear-gradient($site-bg, rgba($site-bg, 0));
+  }
+
+  &::after {
+    bottom: 0;
+    height: 170px;
+    background: linear-gradient(rgba($site-bg, 0), $site-bg);
+  }
+
+  // Desktop app: the band is the top of the window, so no fade-in from above
+  &--desktop {
+    padding-top: 48px;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  &__inner {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .section-title {
+    margin-bottom: 6px;
+  }
+
+  &__text {
+    font-size: 18px;
+    color: $ink-muted;
+  }
+
+  &__toolbar {
+    display: flex;
+    gap: 12px;
+  }
+}
+
+// ---------- Footer ----------
+
+.site-footer {
+  padding: 28px 0;
+  font-size: 14px;
+  color: $ink-muted;
+  border-top: 1px solid $line;
+
+  &__inner {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  &__links {
+    display: flex;
+    gap: 22px;
+
+    a {
+      color: inherit;
+      text-decoration: none;
+
+      &:hover {
+        color: $ink;
+      }
+    }
+  }
+}
+
+// ---------- Smaller screens (the desktop app opens at 1000 px wide) ----------
+
+@media (max-width: 1100px) {
+  .hero__title {
+    font-size: 46px;
+  }
+
+  .title-block {
+    width: 560px;
+  }
+}
+
+@media (max-width: 900px) {
+  .container {
+    padding: 0 20px;
+  }
+
+  .site-nav__link {
+    display: none;
+  }
+
+  .hero__sheet {
+    padding: 52px 40px;
+  }
+
+  .hero__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero__art {
+    max-width: 460px;
+  }
+
+  .title-block {
+    position: static;
+    width: auto;
+    margin-top: 32px;
+    border-right: 1px solid $line-strong;
+    border-bottom: 1px solid $line-strong;
+  }
+
+  .steps {
+    grid-template-columns: 1fr;
+    row-gap: 40px;
+  }
+
+  .step:not(:last-child) .step__node::before {
+    right: 0;
+  }
+
+  .editor-band__inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-art__print-line,
+  .hero-art__scan,
+  .preview-field--focus::after {
+    animation: none;
+  }
+}

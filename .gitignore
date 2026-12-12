@@ -23,3 +23,6 @@ package-lock.json
 # server-side
 venv
 __pycache__/
+
+# collectstatic output
+api/staticfiles/

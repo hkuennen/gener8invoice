@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
 
 import AccountDetails from "./components/AccountDetails";
+import Callout from "./components/Callout";
 import ContactInfo from "./components/ContactInfo";
-import Totals from "./components/Totals";
+import Hero from "./components/Hero";
+import HowItWorks from "./components/HowItWorks";
 import InvoicePages from "./components/InvoicePages";
+import SiteFooter from "./components/SiteFooter";
+import SiteNav from "./components/SiteNav";
+import Totals from "./components/Totals";
 
 import "./App.scss";
+import "./styles/site.scss";
 import PositionManager from "./utils/PositionManager";
 import {
   MAX_ROWS_FIRST_PAGE,
@@ -15,6 +21,9 @@ import {
 } from "./utils/constants";
 import sendPostRequestAndDownloadFile from "./utils/postRequest";
 import generateSampleData from "./utils/sampleData";
+
+// The desktop app (Electron) opens straight on the editor, without the landing sections
+const IS_DESKTOP_APP = /\bElectron\//.test(navigator.userAgent);
 
 /**
  * Main application component for generating invoices.
@@ -89,6 +98,11 @@ const App = () => {
     setTax(sample.tax);
   };
 
+  const handleTrySample = () => {
+    handleFillSampleData();
+    document.getElementById("editor")?.scrollIntoView();
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     const taxRate = Number(tax) / 100;
@@ -139,23 +153,51 @@ const App = () => {
       contactInfo={<ContactInfo infos={infos} handleInfosChange={handleInfosChange} />}
       totals={<Totals subtotal={subtotal} tax={tax} handleTaxChange={handleTaxChange} />}
       accountDetails={<AccountDetails infos={infos} handleInfosChange={handleInfosChange} />}
+      animate={!IS_DESKTOP_APP}
     />
   );
 
   return (
-    <div className="app">
-      <header className="header"></header>
-      <form onSubmit={handleSubmit}>
+    <div className="app" id="top">
+      {!IS_DESKTOP_APP && (
+        <>
+          <SiteNav />
+          <Hero onTrySample={handleTrySample} />
+          <HowItWorks />
+        </>
+      )}
+      <form className="editor" id="editor" onSubmit={handleSubmit} aria-labelledby="editor-title">
+        <section className={`editor-band${IS_DESKTOP_APP ? " editor-band--desktop" : ""}`}>
+          <div className="container editor-band__inner">
+            <div>
+              {!IS_DESKTOP_APP && <Callout letter="B">Editor</Callout>}
+              <h2 className="section-title" id="editor-title">
+                Your invoice
+              </h2>
+              <p className="editor-band__text">
+                Click a field and start typing. Required fields you leave empty are highlighted.
+              </p>
+            </div>
+            <div className="editor-band__toolbar">
+              <button type="button" className="btn btn--ghost" onClick={handleFillSampleData}>
+                Fill with sample data
+              </button>
+              <button type="submit" className="btn btn--primary">
+                Download PDF <span aria-hidden="true">↓</span>
+              </button>
+            </div>
+          </div>
+        </section>
         <div className="invoice">
           {invoicePages}
-          <div className="submit">
-            <button type="button" className="submit__button submit__button--secondary" onClick={handleFillSampleData}>
-              Fill with sample data
+          <div className="invoice__actions">
+            <button type="submit" className="btn btn--primary">
+              Download PDF <span aria-hidden="true">↓</span>
             </button>
-            <input type="submit" className="submit__button" value="Download PDF" />
           </div>
         </div>
       </form>
+      <SiteFooter />
     </div>
   );
 };

@@ -1,31 +1,60 @@
-$border-color: #666;
-$shadow-color: #ccc;
-$background-color: #eee;
+@use "sass:list";
+@use "sass:math";
+@use "styles/tokens" as *;
+
 $text-light: #fff;
+
+// ---------- Page geometry ----------
+// The page is A4 drawn at a fixed scale, so every length from the PDF (in points, see
+// api/pdf_generation/styles.py) converts with $pt. The PDF mirrors the layout below (it uses
+// the same pixel values via px()), so change both together; the rows-per-page limits in
+// utils/constants.js are derived from them.
 $a4-format-width: 955px;
-$a4-format-height: 1283px;
+$pt: math.div($a4-format-width, 595.276); // 1 PDF point on screen
+$a4-format-height: 841.89 * $pt;
+
+$page-margin-top: 51.35 * $pt; // top of the PDF frame
+$table-width: 501.73 * $pt; // sum of the PDF column widths (17.7 cm)
+$page-margin-left: math.div($a4-format-width - $table-width, 2); // tables are centred, as in the PDF
+$page-head-height: 228 * $pt; // title + addresses on the first page, down to the positions table
+$row-height: 24 * $pt; // ROW_HEIGHT in styles.py
+$table-font-size: 9 * $pt; // FONT_SIZE in styles.py; the total is one point larger
+$cell-padding: 6 * $pt; // ReportLab's default cell padding
+$cm: 28.3465 * $pt;
+$account-details-bottom: 17.01 * $pt; // account table bottom (0.6 cm) in the PDF
+$field-height: 28px;
+
+// First-page header (generate_contact_infos in create.py)
+$address-top: 48px; // below the top of the header
+$sender-offset: 20px; // sender line: 14px tall, this far above the recipient
+$recipient-field-width: 300px;
+$biller-field-width: 5.9 * $cm;
+$label-gap: 10px;
+
+// Account details (generate_account_details in create.py)
+$account-field-width: 260px;
+$account-label-gap: 8px;
+$account-group-gap: 24px;
+$account-row-gap: 6px;
+
+// Neutral table colours, the same as in styles.py
+$table-header-bg: #f1f5f9;
+$table-header-text: #334155;
+$table-subtotal-bg: #f8fafc;
+$table-rule: #e2e8f0;
 
 $a4-size: 976px;
 $tablet: 768px;
 $mobile: 480px;
 
-$green-500: #22c55e;
-$green-700: #15803d;
-$gray-100: #f3f4f6;
+$gray-50: #f9fafb;
 $gray-200: #e5e7eb;
 $gray-500: #6b7280;
 $slate-500: #64748b;
 
-// Shared column layout: pos | qty | item | unit price | amount | delete
-$invoice-columns: 5fr 13fr 52fr 17fr 17fr 1.5rem;
-
-$shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-$shadow-lg:
-  0 10px 15px -3px rgba(0, 0, 0, 0.1),
-  0 4px 6px -4px rgba(0, 0, 0, 0.1);
-$shadow-xl:
-  0 20px 25px -5px rgba(0, 0, 0, 0.1),
-  0 8px 10px -6px rgba(0, 0, 0, 0.1);
+// Column widths of the PDF tables (generate_table in create.py): pos | qty | item | unit price | amount.
+// The delete buttons sit outside, in the right margin.
+$invoice-columns: (1.3 * $cm) (1.5 * $cm) (8.9 * $cm) (3.2 * $cm) (2.8 * $cm); // same as COLUMN_WIDTHS in styles.py
 
 *,
 ::before,
@@ -105,27 +134,43 @@ h1 {
 
 %form-control {
   appearance: none;
-  height: 1.25rem;
+  height: $field-height;
   width: 100%;
   padding: 0 0.5rem;
-  font-size: 1rem;
+  font-size: inherit;
   line-height: 1.5rem;
   background-color: #fff;
-  border: 1px solid $gray-100;
+  border: 1px solid $gray-200;
   border-radius: 0.25rem;
-  box-shadow: $shadow-sm;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  &:placeholder-shown {
+    background-color: $gray-50;
+  }
 
   &:hover {
-    border-color: $gray-500;
+    border-color: $slate-400;
   }
 
   &:focus {
     outline: 2px solid transparent;
     outline-offset: 2px;
-    border-color: $green-500;
-    box-shadow:
-      0 0 0 1px $green-500,
-      $shadow-sm;
+    background-color: #fff;
+    border-color: $emerald-500;
+    box-shadow: 0 0 0 3px rgba($emerald-500, 0.2);
+  }
+
+  // Required but empty, once the user has left the field or tried to download
+  &:user-invalid {
+    background-color: $amber-50;
+    border-color: $amber-300;
+  }
+
+  &:user-invalid:focus {
+    border-color: $amber-400;
+    box-shadow: 0 0 0 3px rgba($amber-400, 0.25);
   }
 }
 
@@ -155,75 +200,470 @@ select {
   print-color-adjust: exact;
 }
 
-%button {
-  color: $text-light;
-  font-weight: 700;
-  background-color: $green-500;
-
-  &:hover {
-    background-color: $green-700;
-  }
-}
-
+// "+ Add position": an editor control, not part of the PDF
 .add {
-  @extend %button;
+  display: inline-flex;
+  align-items: center;
   margin: 0.25rem 0.75rem;
   padding: 0.125rem 0.5rem;
-  border-radius: 0.5rem;
-  box-shadow: $shadow-xl;
+  font-weight: 500;
+  color: $emerald-700;
+  background-color: $emerald-50;
+  border: 1px dashed $emerald-300;
+  border-radius: 6px;
+
+  &:hover {
+    background-color: $emerald-100;
+  }
 }
 
 // Components
 
 .app {
   text-align: left;
-  background-color: $background-color;
+  color: $ink;
+  background-color: $site-bg;
 }
 
+// Pages overlap the bottom of the editor band
 .invoice {
-  margin-top: 40px;
+  position: relative;
+  z-index: 3;
+  margin-top: -170px;
+  padding-bottom: 60px;
+
+  &__actions {
+    display: flex;
+    justify-content: center;
+    margin-top: 32px;
+  }
 }
 
 .page {
   position: relative;
   width: $a4-format-width;
   height: $a4-format-height;
-  margin: 9px auto;
-  padding: 80px;
+  margin: 0 auto 32px;
+  padding: $page-margin-top ($a4-format-width - $page-margin-left - $table-width) 0 $page-margin-left;
   background-color: $text-light;
-  border: solid 0.75px $border-color;
-  border-radius: 16px;
-  box-shadow: 5px 5px 5px $shadow-color;
+  border-radius: 2px;
+  box-shadow:
+    0 40px 80px -30px rgba($ink, 0.22),
+    0 0 0 1px rgba($ink, 0.06);
+
+  // First-page header: fixed height so the positions table starts where it does in the PDF.
+  // Everything inside sits on a grid of $field-height rows, which generate_contact_infos() mirrors.
+  &__head {
+    position: relative;
+    height: $page-head-height;
+  }
+}
+
+// ---------- Unfolding first page (UnfoldingPage.jsx) ----------
+// The first page arrives as a letter folded in three. Intro (.fold--intro, timed): an envelope comes
+// in from the upper left, opens and drops away, leaving the folded letter, both at 70% size. Then,
+// with the scroll position, the letter unfolds where it is: the top third swings up, the bottom
+// third swings down, each turning towards the viewer around its crease. Then it comes closer, growing to full size, until it lies on the page.
+// UnfoldingPage drives this through custom properties: --fold-lift (px the letter is held above its
+// place, keeping it in the middle of the viewport), --fold-scale, and, all 0 to 1, --fold-top and --fold-bottom (eased progress of
+// each flap) and --fold-top-shade and --fold-bottom-shade (how far each flap is from lying flat).
+$fold-perspective: perspective(1800px);
+$fold-paper-back: #f6f6f1;
+
+// Intro timeline
+$intro-length: 2.4s;
+$intro-fly-end: 1s;
+$intro-flap-start: 1.15s;
+$intro-flap-end: 1.65s;
+$intro-drop-start: 1.75s;
+$intro-drop-end: 2.35s;
+
+@function intro-at($time) {
+  @return math.div($time, $intro-length) * 100%;
+}
+
+$intro-fly-from: translate(-70vw, -70vh) scale(0.12);
+$intro-rest: translate(0, 0) scale(1);
+$intro-drop: translate(0, 60%) scale(1);
+$intro-fly-ease: cubic-bezier(0.16, 1, 0.3, 1);
+$intro-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+// Envelope: a DL envelope (220 × 110 mm), the usual one for an A4 letter folded in three.
+// Its paper has the editor band's gradient, its wax seal the logo's,
+// with the logo's gear on it (gradients in Envelope.jsx).
+$envelope-edge: rgba($ink, 0.18); // fine line along the edges of its parts
+
+.page {
+  // The real page keeps its place while the folding copies stand in for it
+  &--folded {
+    visibility: hidden;
+  }
+
+  // Later pages and the actions below the invoice appear once the first page is open
+  &--folded ~ * {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  ~ * {
+    transition:
+      opacity 0.5s ease,
+      visibility 0.5s;
+  }
+}
+
+.fold {
+  --fold-lift: 0px;
+  --fold-scale: 1;
+  --fold-top: 0;
+  --fold-bottom: 0;
+  --fold-top-shade: 0;
+  --fold-bottom-shade: 0;
+
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  visibility: visible;
+  transform: translateY(var(--fold-lift)) scale(var(--fold-scale));
+
+  // The folded letter: sits between the envelope's back and its pocket during the intro
+  &__letter {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+
+  &--intro &__letter {
+    animation: fold-intro-letter $intro-length linear both;
+  }
+
+  // The page's drop shadow, growing with the paper
+  &__shadow {
+    position: absolute;
+    top: calc(100% / 3 * (1 - var(--fold-top)));
+    bottom: calc(100% / 3 * (1 - var(--fold-bottom)));
+    left: 0;
+    right: 0;
+    box-shadow: 0 40px 80px -30px rgba($ink, 0.22);
+  }
+
+  &__panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: calc(100% / 3);
+    transform-style: preserve-3d;
+
+    // Stacked as in a folded letter: top flap outermost, bottom flap under it, middle beneath.
+    // Negative rotateX brings the part above the crease towards the viewer, positive the part below.
+    &--top {
+      top: 0;
+      z-index: 3;
+      transform-origin: 50% 100%;
+      transform: $fold-perspective rotateX(calc(-180deg * (1 - var(--fold-top))));
+    }
+
+    &--middle {
+      top: calc(100% / 3);
+      z-index: 1;
+    }
+
+    &--bottom {
+      top: calc(200% / 3);
+      z-index: 2;
+      transform-origin: 50% 0;
+      transform: $fold-perspective rotateX(calc(180deg * (1 - var(--fold-bottom))));
+    }
+  }
+
+  &__face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    backface-visibility: hidden;
+    background-color: $text-light;
+    box-shadow: 0 0 0 1px rgba($ink, 0.06);
+
+    // Blank outside of the letter
+    &--back {
+      background-color: $fold-paper-back;
+      transform: rotateX(180deg);
+    }
+
+    // A flap darkens as it turns edge-on to the light
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-color: $ink;
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  &__panel--top &__face::after {
+    opacity: calc(0.12 * var(--fold-top-shade));
+  }
+
+  &__panel--bottom &__face::after {
+    opacity: calc(0.12 * var(--fold-bottom-shade));
+  }
+
+  // A full copy of the page, shifted so its face shows the right third
+  &__page {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    margin: 0;
+    box-shadow: none;
+  }
+
+  &__panel--middle &__page {
+    top: -100%;
+  }
+
+  &__panel--bottom &__page {
+    top: -200%;
+  }
+}
+
+// Around the folded letter, on the middle third of the page. No transform or z-index of its own,
+// so that its layers stack with the letter: back (1) < letter (2) < pocket (3) < closed flap (4).
+.envelope {
+  position: absolute;
+  top: calc(100% / 3);
+  left: 0;
+  right: 0;
+  height: calc(100% / 3);
+
+  &__layer {
+    position: absolute;
+    // 220 × 110 mm around the 210 × 99 mm of the folded letter
+    inset: -5.56% -2.38%;
+    animation: fold-intro-envelope $intro-length linear both;
+
+    &--back {
+      z-index: 1;
+    }
+
+    &--pocket {
+      z-index: 3;
+    }
+
+    &--flap {
+      animation:
+        fold-intro-envelope $intro-length linear both,
+        fold-intro-flap-behind $intro-length linear both;
+      filter: drop-shadow(0 1px 1.5px rgba($ink, 0.14));
+    }
+  }
+
+  &__svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+
+    &--back {
+      filter: drop-shadow(0 0 0.5px rgba($ink, 0.3)) drop-shadow(0 18px 28px rgba($ink, 0.16));
+    }
+  }
+
+  // Stop colours of the gradients in Envelope.jsx, by gradient id
+  @each $id, $stops in (paper: $grad-soft, seal: $grad-accent) {
+    @at-root #envelope-#{$id} {
+      @for $i from 1 through list.length($stops) {
+        stop:nth-child(#{$i}) {
+          stop-color: list.nth(list.nth($stops, $i), 1);
+        }
+      }
+    }
+  }
+
+  // Paper parts: band gradient, a fine line along the edges
+  &__inside,
+  &__side,
+  &__bottom,
+  &__flap-paper,
+  &__lining {
+    fill: url(#envelope-paper);
+    stroke: $envelope-edge;
+    stroke-width: 1px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  // Seen through the opening and on the open flap: the same paper, in shadow
+  &__inside,
+  &__lining {
+    filter: brightness(0.9);
+  }
+
+  &__lining-dot {
+    fill: rgba($ink, 0.12);
+  }
+
+  &__seal {
+    fill: url(#envelope-seal);
+  }
+
+  &__seal-mark {
+    fill: #fff;
+  }
+
+  // Hinged on the top edge; opens towards the viewer and up
+  &__flap {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 58%;
+    transform-origin: 50% 0;
+    transform-style: preserve-3d;
+    animation: fold-intro-flap ($intro-flap-end - $intro-flap-start) $intro-ease-in-out $intro-flap-start both;
+  }
+
+  &__flap-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+
+    // Drawn point up: turned over with the open flap, it points away from the crease
+    &--inside {
+      transform: rotateX(180deg);
+    }
+  }
+}
+
+@keyframes fold-intro-envelope {
+  0% {
+    opacity: 0;
+    transform: $intro-fly-from;
+    animation-timing-function: $intro-fly-ease;
+  }
+  #{intro-at(0.4s)} {
+    opacity: 1;
+  }
+  #{intro-at($intro-fly-end)} {
+    transform: $intro-rest;
+  }
+  #{intro-at($intro-drop-start)} {
+    opacity: 1;
+    transform: $intro-rest;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+  }
+  #{intro-at($intro-drop-end)},
+  100% {
+    opacity: 0;
+    transform: $intro-drop;
+  }
+}
+
+// The letter flies in with the envelope and stays when it drops away. Its end marks the end of the intro.
+@keyframes fold-intro-letter {
+  0% {
+    opacity: 0;
+    transform: $intro-fly-from;
+    animation-timing-function: $intro-fly-ease;
+  }
+  #{intro-at(0.4s)} {
+    opacity: 1;
+  }
+  #{intro-at($intro-fly-end)},
+  100% {
+    opacity: 1;
+    transform: $intro-rest;
+  }
+}
+
+@keyframes fold-intro-flap {
+  from {
+    transform: perspective(1200px) rotateX(0deg);
+  }
+  to {
+    transform: perspective(1200px) rotateX(180deg);
+  }
+}
+
+// Once open, the flap is behind the letter coming out of the envelope
+@keyframes fold-intro-flap-behind {
+  from,
+  #{intro-at($intro-flap-end)} {
+    z-index: 4;
+  }
+  #{intro-at($intro-flap-end) + 0.1%},
+  to {
+    z-index: 1;
+  }
 }
 
 .title {
-  padding-bottom: 20px;
+  font-size: 16 * $pt;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .address {
-  display: flex;
-  justify-content: space-between;
-  height: 250px;
-  width: auto;
-  margin-bottom: 50px;
+  position: absolute;
+  top: $address-top;
+  left: 0;
+  right: 0;
+  font-size: 10 * $pt;
+
+  &__label {
+    justify-self: end;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &--empty {
+      visibility: hidden;
+    }
+  }
+
+  // An empty row between the biller's address and the invoice details
+  &__gap {
+    grid-column: 1 / -1;
+  }
 }
 
+// Recipient: rows 4 to 6, with the sender line just above
 .contact_info {
-  padding-top: 90px;
-  align-self: center;
-  line-height: 1.3em;
+  position: absolute;
+  top: 4 * $field-height;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: $recipient-field-width;
 }
 
+// Biller (rows 0 to 2) and invoice details (rows 4 to 6), labels right-aligned before the fields
 .invoice_info {
-  line-height: 1.3em;
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: auto $biller-field-width;
+  grid-auto-rows: $field-height;
+  column-gap: $label-gap;
+  align-items: center;
+
+  input {
+    grid-column: 2;
+  }
 }
 
 .sender {
-  margin: 10px 0;
+  position: absolute;
+  top: -$sender-offset;
+  left: 0;
 
   &--underline {
+    font-size: 7.5 * $pt;
+    line-height: 14px;
+    white-space: nowrap;
     text-decoration: underline;
-    font-size: 9pt;
   }
 }
 
@@ -231,9 +671,8 @@ select {
 %invoice-grid {
   display: grid;
   grid-template-columns: $invoice-columns;
-  column-gap: 0.25rem;
   align-items: center;
-  line-height: 24px;
+  font-size: $table-font-size;
 }
 
 .positions {
@@ -241,47 +680,81 @@ select {
 
   &__row {
     @extend %invoice-grid;
-    min-height: 2px;
-    border-bottom: 1pt solid $background-color;
+    position: relative; // anchors the delete button in the margin
+    height: $row-height;
+    border-bottom: 1px solid $table-rule;
 
     &--header {
-      background-color: $background-color;
-      border-bottom: 1pt solid $text-light;
+      font-weight: 600;
+      color: $table-header-text;
+      background-color: $table-header-bg;
+      border-bottom: 0;
     }
   }
 
+  // Text starts one cell padding into its column, as in the PDF: plain text through
+  // padding, text in a field through the field's border and padding.
   &__heading {
     min-width: 0;
-    padding: 1px;
-    font-weight: 700;
-    text-align: center;
+    padding-left: $cell-padding;
   }
 
   &__cell {
     min-width: 0; // lets grid items shrink below their content width
-    padding: 1px;
+    padding-right: 4px; // space between neighbouring fields
 
-    &--pos {
-      text-align: center;
+    &--pos,
+    &--amount {
+      padding-left: $cell-padding;
     }
+
+    // In the right margin, outside the table area the PDF prints
+    &--delete {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: -32px;
+      display: flex;
+      align-items: center;
+      padding: 0;
+    }
+  }
+
+  &__input {
+    padding-left: calc(#{$cell-padding} - 1px);
   }
 
   &__price {
     position: relative;
+    display: flex;
+    align-items: center;
   }
 
+  // "€ " sits where the PDF prints it; the number follows it
   &__currency {
     position: absolute;
-    left: 0.375rem;
+    left: $cell-padding;
     color: $slate-500;
   }
 
   &__input--price {
-    padding-left: 1.5rem;
+    padding-left: calc(#{$cell-padding + 7.75 * $pt} - 1px); // 7.75pt = "€ " at 9pt
   }
 
   &__delete {
+    color: $slate-400;
     cursor: pointer;
+
+    &:hover {
+      color: $slate-600;
+    }
+  }
+
+  // Row that holds "+ Add position"; the PDF leaves the same gap before the totals
+  &__add {
+    display: flex;
+    align-items: center;
+    height: $row-height;
   }
 }
 
@@ -290,37 +763,32 @@ select {
   @extend %invoice-grid;
   width: 100%;
 
-  &__rule,
-  &__row,
-  &__spacer {
-    grid-column: 4 / -1; // through the delete column, so the right edge matches .positions
-  }
-
-  &__rule {
-    height: 2px;
-    background-color: $background-color;
-    border-bottom: 1pt solid $text-light;
+  // On a page of its own, leave the gap row the PDF has above the totals
+  &:first-child {
+    margin-top: $row-height;
   }
 
   &__row {
+    grid-column: 4 / -1; // "Unit price" and "Amount", like the PDF's totals
     display: grid;
     grid-template-columns: subgrid; // inherits the parent column widths
     align-items: center;
-    border-bottom: 1pt solid $background-color;
+    height: $row-height;
+    border-bottom: 1px solid $table-rule;
 
     > * {
       min-width: 0;
-      padding: 1px;
+      padding-left: $cell-padding;
     }
 
     &--subtotal {
-      background-color: $background-color;
-      border-bottom: 1pt solid $text-light;
+      background-color: $table-subtotal-bg;
     }
 
     &--total {
+      font-size: $table-font-size + $pt;
       font-weight: 600;
-      border-bottom: 1pt solid $text-light;
+      border-bottom: 3px double $ink;
     }
   }
 
@@ -328,22 +796,6 @@ select {
     display: flex;
     align-items: center;
     gap: 0.25rem;
-  }
-
-  &__amount {
-    &--subtotal {
-      text-decoration-line: underline;
-      text-decoration-style: solid;
-    }
-
-    &--total {
-      text-decoration-line: underline;
-      text-decoration-style: double;
-    }
-  }
-
-  &__spacer {
-    height: 24px;
   }
 }
 
@@ -354,7 +806,7 @@ select {
 
   &__input {
     width: 3rem;
-    height: 1.5rem;
+    height: $field-height;
     padding: 0 0.25rem;
     text-align: right;
     -moz-appearance: textfield;
@@ -364,55 +816,40 @@ select {
       -webkit-appearance: none;
     }
   }
-
-  // Only the chevron is visible
-  &__presets {
-    width: 1.25rem;
-    padding: 0;
-    color: transparent;
-    background-position: center;
-
-    option {
-      color: initial;
-    }
-  }
 }
 
-.submit {
-  display: flex;
-  justify-content: center;
-  margin-top: 30px;
-  margin-bottom: 40px;
-
-  &__button {
-    @extend %button;
-    margin: 1.25rem;
-    padding: 0.5rem 1rem;
-    border-radius: 0.25rem;
-    box-shadow: $shadow-lg;
-    cursor: pointer;
-
-    &--secondary {
-      color: $green-700;
-      background-color: $text-light;
-      border: 1px solid $green-500;
-
-      &:hover {
-        background-color: $gray-100;
-      }
-    }
-  }
-}
-
+// Pinned to the bottom of every page, like the PDF: two centred groups of label + field.
+// The top edge (~786pt) must stay below where position rows may end (778.88pt, see
+// utils/constants.js), so mind the height when adding fields.
 .account_details {
   position: absolute;
+  bottom: $account-details-bottom;
+  left: 0;
+  right: 0;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
-  gap: 12px;
-  top: 1208px;
-  left: 120px;
-  right: 120px;
+  gap: $account-group-gap;
+  font-size: 9 * $pt;
+
+  &__group {
+    display: grid;
+    grid-template-columns: auto $account-field-width;
+    grid-auto-rows: $field-height;
+    column-gap: $account-label-gap;
+    row-gap: $account-row-gap;
+    align-items: center;
+  }
+
+  // Shown once its field has a value, as in the PDF; hidden labels keep their width
+  &__label {
+    justify-self: end;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &--empty {
+      visibility: hidden;
+    }
+  }
 }
 
 // Responsive Styles
