@@ -153,6 +153,7 @@ const App = () => {
       contactInfo={<ContactInfo infos={infos} handleInfosChange={handleInfosChange} />}
       totals={<Totals subtotal={subtotal} tax={tax} handleTaxChange={handleTaxChange} />}
       accountDetails={<AccountDetails infos={infos} handleInfosChange={handleInfosChange} />}
+      animate={!IS_DESKTOP_APP}
     />
   );
 

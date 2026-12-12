@@ -1,6 +1,8 @@
 import { circlePath, prefersReducedMotion, teethPath } from "../utils/gears";
 
-const LOGO_GEAR = teethPath(10, 7.2, 10) + circlePath(4.2);
+// Drawn around 0 0 on a 24 × 24 grid; also on the envelope's seal (Envelope.jsx)
+export const LOGO_GEAR = teethPath(10, 7.2, 10) + circlePath(4.2);
+export const LOGO_PAGE = "M-2.2 -3h3.1l1.3 1.3V3h-4.4z";
 
 const Logo = () => (
   <a className="logo" href="#top">
@@ -19,7 +21,7 @@ const Logo = () => (
             />
           )}
         </g>
-        <path d="M-2.2 -3h3.1l1.3 1.3V3h-4.4z" fill="#fff" />
+        <path d={LOGO_PAGE} fill="#fff" />
       </svg>
     </span>
     <span>

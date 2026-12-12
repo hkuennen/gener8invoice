@@ -1,3 +1,4 @@
+@use "sass:list";
 @use "sass:math";
 @use "styles/tokens" as *;
 
@@ -255,6 +256,346 @@ select {
   &__head {
     position: relative;
     height: $page-head-height;
+  }
+}
+
+// ---------- Unfolding first page (UnfoldingPage.jsx) ----------
+// The first page arrives as a letter folded in three. Intro (.fold--intro, timed): an envelope comes
+// in from the upper left, opens and drops away, leaving the folded letter, both at 70% size. Then,
+// with the scroll position, the letter unfolds where it is: the top third swings up, the bottom
+// third swings down, each turning towards the viewer around its crease. Then it comes closer, growing to full size, until it lies on the page.
+// UnfoldingPage drives this through custom properties: --fold-lift (px the letter is held above its
+// place, keeping it in the middle of the viewport), --fold-scale, and, all 0 to 1, --fold-top and --fold-bottom (eased progress of
+// each flap) and --fold-top-shade and --fold-bottom-shade (how far each flap is from lying flat).
+$fold-perspective: perspective(1800px);
+$fold-paper-back: #f6f6f1;
+
+// Intro timeline
+$intro-length: 2.4s;
+$intro-fly-end: 1s;
+$intro-flap-start: 1.15s;
+$intro-flap-end: 1.65s;
+$intro-drop-start: 1.75s;
+$intro-drop-end: 2.35s;
+
+@function intro-at($time) {
+  @return math.div($time, $intro-length) * 100%;
+}
+
+$intro-fly-from: translate(-70vw, -70vh) scale(0.12);
+$intro-rest: translate(0, 0) scale(1);
+$intro-drop: translate(0, 60%) scale(1);
+$intro-fly-ease: cubic-bezier(0.16, 1, 0.3, 1);
+$intro-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+// Envelope: a DL envelope (220 × 110 mm), the usual one for an A4 letter folded in three.
+// Its paper has the editor band's gradient, its wax seal the logo's,
+// with the logo's gear on it (gradients in Envelope.jsx).
+$envelope-edge: rgba($ink, 0.18); // fine line along the edges of its parts
+
+.page {
+  // The real page keeps its place while the folding copies stand in for it
+  &--folded {
+    visibility: hidden;
+  }
+
+  // Later pages and the actions below the invoice appear once the first page is open
+  &--folded ~ * {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  ~ * {
+    transition:
+      opacity 0.5s ease,
+      visibility 0.5s;
+  }
+}
+
+.fold {
+  --fold-lift: 0px;
+  --fold-scale: 1;
+  --fold-top: 0;
+  --fold-bottom: 0;
+  --fold-top-shade: 0;
+  --fold-bottom-shade: 0;
+
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  visibility: visible;
+  transform: translateY(var(--fold-lift)) scale(var(--fold-scale));
+
+  // The folded letter: sits between the envelope's back and its pocket during the intro
+  &__letter {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+
+  &--intro &__letter {
+    animation: fold-intro-letter $intro-length linear both;
+  }
+
+  // The page's drop shadow, growing with the paper
+  &__shadow {
+    position: absolute;
+    top: calc(100% / 3 * (1 - var(--fold-top)));
+    bottom: calc(100% / 3 * (1 - var(--fold-bottom)));
+    left: 0;
+    right: 0;
+    box-shadow: 0 40px 80px -30px rgba($ink, 0.22);
+  }
+
+  &__panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: calc(100% / 3);
+    transform-style: preserve-3d;
+
+    // Stacked as in a folded letter: top flap outermost, bottom flap under it, middle beneath.
+    // Negative rotateX brings the part above the crease towards the viewer, positive the part below.
+    &--top {
+      top: 0;
+      z-index: 3;
+      transform-origin: 50% 100%;
+      transform: $fold-perspective rotateX(calc(-180deg * (1 - var(--fold-top))));
+    }
+
+    &--middle {
+      top: calc(100% / 3);
+      z-index: 1;
+    }
+
+    &--bottom {
+      top: calc(200% / 3);
+      z-index: 2;
+      transform-origin: 50% 0;
+      transform: $fold-perspective rotateX(calc(180deg * (1 - var(--fold-bottom))));
+    }
+  }
+
+  &__face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    backface-visibility: hidden;
+    background-color: $text-light;
+    box-shadow: 0 0 0 1px rgba($ink, 0.06);
+
+    // Blank outside of the letter
+    &--back {
+      background-color: $fold-paper-back;
+      transform: rotateX(180deg);
+    }
+
+    // A flap darkens as it turns edge-on to the light
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-color: $ink;
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  &__panel--top &__face::after {
+    opacity: calc(0.12 * var(--fold-top-shade));
+  }
+
+  &__panel--bottom &__face::after {
+    opacity: calc(0.12 * var(--fold-bottom-shade));
+  }
+
+  // A full copy of the page, shifted so its face shows the right third
+  &__page {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    margin: 0;
+    box-shadow: none;
+  }
+
+  &__panel--middle &__page {
+    top: -100%;
+  }
+
+  &__panel--bottom &__page {
+    top: -200%;
+  }
+}
+
+// Around the folded letter, on the middle third of the page. No transform or z-index of its own,
+// so that its layers stack with the letter: back (1) < letter (2) < pocket (3) < closed flap (4).
+.envelope {
+  position: absolute;
+  top: calc(100% / 3);
+  left: 0;
+  right: 0;
+  height: calc(100% / 3);
+
+  &__layer {
+    position: absolute;
+    // 220 × 110 mm around the 210 × 99 mm of the folded letter
+    inset: -5.56% -2.38%;
+    animation: fold-intro-envelope $intro-length linear both;
+
+    &--back {
+      z-index: 1;
+    }
+
+    &--pocket {
+      z-index: 3;
+    }
+
+    &--flap {
+      animation:
+        fold-intro-envelope $intro-length linear both,
+        fold-intro-flap-behind $intro-length linear both;
+      filter: drop-shadow(0 1px 1.5px rgba($ink, 0.14));
+    }
+  }
+
+  &__svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+
+    &--back {
+      filter: drop-shadow(0 0 0.5px rgba($ink, 0.3)) drop-shadow(0 18px 28px rgba($ink, 0.16));
+    }
+  }
+
+  // Stop colours of the gradients in Envelope.jsx, by gradient id
+  @each $id, $stops in (paper: $grad-soft, seal: $grad-accent) {
+    @at-root #envelope-#{$id} {
+      @for $i from 1 through list.length($stops) {
+        stop:nth-child(#{$i}) {
+          stop-color: list.nth(list.nth($stops, $i), 1);
+        }
+      }
+    }
+  }
+
+  // Paper parts: band gradient, a fine line along the edges
+  &__inside,
+  &__side,
+  &__bottom,
+  &__flap-paper,
+  &__lining {
+    fill: url(#envelope-paper);
+    stroke: $envelope-edge;
+    stroke-width: 1px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  // Seen through the opening and on the open flap: the same paper, in shadow
+  &__inside,
+  &__lining {
+    filter: brightness(0.9);
+  }
+
+  &__lining-dot {
+    fill: rgba($ink, 0.12);
+  }
+
+  &__seal {
+    fill: url(#envelope-seal);
+  }
+
+  &__seal-mark {
+    fill: #fff;
+  }
+
+  // Hinged on the top edge; opens towards the viewer and up
+  &__flap {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 58%;
+    transform-origin: 50% 0;
+    transform-style: preserve-3d;
+    animation: fold-intro-flap ($intro-flap-end - $intro-flap-start) $intro-ease-in-out $intro-flap-start both;
+  }
+
+  &__flap-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+
+    // Drawn point up: turned over with the open flap, it points away from the crease
+    &--inside {
+      transform: rotateX(180deg);
+    }
+  }
+}
+
+@keyframes fold-intro-envelope {
+  0% {
+    opacity: 0;
+    transform: $intro-fly-from;
+    animation-timing-function: $intro-fly-ease;
+  }
+  #{intro-at(0.4s)} {
+    opacity: 1;
+  }
+  #{intro-at($intro-fly-end)} {
+    transform: $intro-rest;
+  }
+  #{intro-at($intro-drop-start)} {
+    opacity: 1;
+    transform: $intro-rest;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+  }
+  #{intro-at($intro-drop-end)},
+  100% {
+    opacity: 0;
+    transform: $intro-drop;
+  }
+}
+
+// The letter flies in with the envelope and stays when it drops away. Its end marks the end of the intro.
+@keyframes fold-intro-letter {
+  0% {
+    opacity: 0;
+    transform: $intro-fly-from;
+    animation-timing-function: $intro-fly-ease;
+  }
+  #{intro-at(0.4s)} {
+    opacity: 1;
+  }
+  #{intro-at($intro-fly-end)},
+  100% {
+    opacity: 1;
+    transform: $intro-rest;
+  }
+}
+
+@keyframes fold-intro-flap {
+  from {
+    transform: perspective(1200px) rotateX(0deg);
+  }
+  to {
+    transform: perspective(1200px) rotateX(180deg);
+  }
+}
+
+// Once open, the flap is behind the letter coming out of the envelope
+@keyframes fold-intro-flap-behind {
+  from,
+  #{intro-at($intro-flap-end)} {
+    z-index: 4;
+  }
+  #{intro-at($intro-flap-end) + 0.1%},
+  to {
+    z-index: 1;
   }
 }
 
